@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>Bayline — San Francisco</title>
+    <meta name="theme-color" content="#111c2d" />
+    <link rel="icon" href="/bay.svg" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="hud" hidden>
+      <div class="location">
+        <div class="kicker"><i class="stripes"></i>San Francisco</div>
+        <div id="district">Russian Hill</div>
+      </div>
+      <div class="account">
+        <div id="stars"></div>
+        <div id="cash"></div>
+        <div id="chase"></div>
+      </div>
+      <div id="job" hidden></div>
+      <div id="marker" hidden>
+        <div id="distance"></div>
+        <div id="symbol">❯</div>
+      </div>
+      <div id="toast"></div>
+      <button id="radar" aria-label="Open city map">
+        <canvas width="512" height="512" id="mini"></canvas><span id="north">N</span>
+      </button>
+      <div id="speed">
+        <div class="dial">
+          <span id="gear">1</span><strong id="num">000</strong><span class="unit">mph</span>
+        </div>
+        <div id="rpm"></div>
+      </div>
+      <div id="tips"></div>
+      <div id="mobile">
+        <div id="mobileMenu">
+          <button data-tap="KeyM">Map</button><button data-tap="Escape">Ⅱ</button
+          ><button data-tap="KeyF">Exit</button>
+        </div>
+        <div id="pad">
+          <button data-hold="left">◀</button><button data-hold="right">▶</button
+          ><button data-hold="space">Drift</button>
+        </div>
+        <div id="pedals"><button data-hold="down">▼</button><button data-hold="up">▲</button></div>
+      </div>
+    </div>
+    <div id="overlay" hidden>
+      <div class="menu">
+        <header>
+          <h1><i class="stripes"></i>Bayline</h1>
+          <nav>
+            <button id="openMap">City map</button><button id="openGarage">Garage</button
+            ><button id="openSettings">Controls</button>
+          </nav>
+          <button id="resume">Resume <kbd>Esc</kbd></button>
+        </header>
+        <div id="mapPane">
+          <div class="map">
+            <canvas id="bigmap" width="1500" height="1500"></canvas
+            ><span id="mapTip">Click a street to set GPS</span>
+          </div>
+          <aside>
+            <div class="kicker">Street jobs</div>
+            <div id="jobs"></div>
+            <div class="kicker">Fast travel</div>
+            <div id="spots"></div>
+            <div id="summary"></div>
+          </aside>
+        </div>
+        <div id="garage" hidden>
+          <div class="studio">
+            <span class="kicker">Bayline Customs</span>
+            <h2>Comet GT</h2>
+            <canvas id="preview"></canvas><small>Drag to rotate</small>
+          </div>
+          <aside>
+            <h2 id="balance"></h2>
+            <div id="garageOptions"></div>
+          </aside>
+        </div>
+        <div id="settings" hidden>
+          <div>
+            <h2>Controls</h2>
+            <div id="bindings"></div>
+          </div>
+          <aside>
+            <h2>Session</h2>
+            <div id="options"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <div id="loading">
+      <h1><i class="stripes"></i>Bayline</h1>
+      <div class="kicker">San Francisco</div>
+      <div id="progress"><i></i></div>
+      <small>Warming up the engine</small>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
