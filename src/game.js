@@ -1,13 +1,17 @@
-import { dist, heightAt, point, clamp, spots } from './city.js'
+import { dist, heightAt, point, clamp, spots, venues } from './city.js'
 import { missions, tapes, snap } from './routes.js'
 import { reset, drive, walk, damping, angleDelta, confine, heading } from './dynamics.js'
-import { population, carNames } from './actors.js'
+import { population } from './actors.js'
+import { carNames, nearestRide } from './fleet.js'
+import { boardWaymo, releaseWaymo } from './waymo.js'
 import { streetEffects } from './effects.js'
 import { garage } from './garage.js'
+import { contactVector } from './districts.js'
+import { createInteriors } from './interiors.js'
 import { assets } from './visuals.js'
 
-const storage = 'bayline.progress.v1'
-const start = missions[0]
+const storage = 'bayline.progress.v2'
+
 export class Game {
   constructor(scene, city, audio) {
     this.city = city
@@ -34,11 +38,18 @@ export class Game {
       found: [],
       best: {},
       mute: false,
-      radio: false,
-      night: false,
+      carRadio: true,
+      night: 0,
+      weather: 0,
     }
     try {
-      Object.assign(this.profile, JSON.parse(localStorage.getItem(storage) || '{}'))
+      const saved = localStorage.getItem(storage)
+      const legacy = !saved && localStorage.getItem('bayline.progress.v1')
+      Object.assign(this.profile, JSON.parse(saved || legacy || '{}'))
+      // Older saves stored the portable radio's default "off" on every save.
+      delete this.profile.radio
+      // Courses now cover real distances. Keep the old records in the original save slot.
+      if (legacy) this.profile.best = {}
     } catch {}
     this.tapes = tapes.map(({ x, z }, i) => {
       const obj = assets.tape.clone()
@@ -53,7 +64,13 @@ export class Game {
     this.until = 0
     this.pause = ''
     this.action = null
-    this.nearby = start
+    this.profile.night = Number(this.profile.night) || 0
+    this.camDir = this.car.yaw
+    this.nearby = missions.find((m) => dist(m, this.p) < 16)
+    this.room = createInteriors()
+    this.inside = this.entrance = this.ride = this.transit = null
+    this.pickup = null
+    this.eyeLevel = false
   }
   get onFootJob() {
     return (
@@ -61,7 +78,7 @@ export class Game {
     )
   }
   get target() {
-    return this.action ? this.action.path[this.stage] : this.waypoint
+    return this.ride?.trip?.destination ?? (this.action ? this.action.path[this.stage] : this.waypoint)
   }
   save() {
     try {
@@ -97,7 +114,94 @@ export class Game {
     this.stars = 0
     this.chase = {}
   }
+  get inCar() {
+    return !this.walking && !this.inside && !this.ride
+  }
+  get cockpit() {
+    return this.inCar && this.view === 3
+  }
+  requestWaymo(car) {
+    if (this.action || this.stars) return this.notify('Waymo unavailable during a job or pursuit')
+    if (!car.active || car.ended || !car.edge) return this.notify('This Waymo is out of service')
+    this.pickup = car
+    this.pause = 'waymo'
+  }
+  confirmWaymo(trip) {
+    const car = this.pickup
+    if (!car || !trip || this.pause !== 'waymo') return
+    boardWaymo(car, trip)
+    this.ride = this.p = car
+    this.walking = false
+    this.nearby = this.waypoint = this.transit = this.entrance = this.pickup = null
+    this.camDir = car.yaw
+    this.camSlope = car.pitch
+    this.orbit = this.pitch = this.rest = this.until = 0
+    this.pause = ''
+    this.sound.effect('door')
+  }
+  disembark() {
+    if (!this.ride) return
+    const car = this.ride
+    this.ride = this.transit = null
+    const p = (this.p = this.actors.player)
+    this.walking = true
+    const drop = car.trip && car.ended
+    const step = drop
+      ? Math.max(2.41, car.edge.r.width / 2 + 0.9 - car.edge.offset - (car.edge.merge?.to || 0))
+      : 2.41
+    if (car.waymo) releaseWaymo(car)
+    else car.stopped = 1.45
+    reset(p, car.x + Math.cos(car.yaw) * step, car.z - Math.sin(car.yaw) * step, car.yaw)
+    confine(p, this.city.blocks, 0.39)
+    this.camDir = p.yaw
+    this.orbit = this.pitch = 0
+    this.sound.effect('door')
+  }
+  use() {
+    if (this.ride?.waymo) return this.requestWaymo(this.ride)
+    if (this.ride) return this.disembark()
+    if (this.transit && this.walking && !this.entrance) {
+      if (this.transit.waymo) return this.requestWaymo(this.transit)
+      this.p = this.ride = this.transit
+      this.transit = null
+      this.walking = false
+      this.camDir = this.ride.yaw
+      this.orbit = this.pitch = 0
+      this.sound.effect('door')
+      this.notify('On board  /  ' + carNames[this.ride.model], 1.8)
+      return
+    }
+    if (this.inside) return this.room.interact(this)
+    if (!this.entrance) return this.start(this.nearby)
+    if (this.stars) return this.notify('Lose the patrol to enter')
+    if (Math.abs(this.p.v) > 5) return this.notify('Stop to go inside')
+    const v = this.entrance
+    if (!this.walking) this.interact()
+    if (!this.walking) return
+    reset(this.p, v.x, v.z, v.angle)
+    this.inside = v
+    this.sound.effect('door')
+    this.room.enter(v.id, this)
+  }
+  leave() {
+    if (!this.inside) return
+    this.camDir = this.inside.angle + Math.PI
+    this.orbit = this.rest = this.pitch = 0
+    this.inside = null
+    this.notify('Back outside', 1.3)
+    this.sound.effect('door')
+  }
+  toVenue(v) {
+    this.travel({ ...v.parking, name: v.name })
+    this.interact()
+    reset(this.p, v.x, v.z, v.angle)
+    this.camDir = v.angle
+    this.entrance = v
+  }
   toSpot(spot) {
+    this.disembark()
+    this.leave()
+    this.entrance = null
     if (this.walking) this.enter(this.car)
     reset(this.p, spot.x, spot.z, spot.angle)
     this.camDir = this.p.yaw
@@ -115,7 +219,17 @@ export class Game {
     this.pause = ''
     this.notify(spot.name)
   }
+  walkHere({ p, spot, yaw, pitch }, name) {
+    this.travel({ ...spot, name })
+    this.interact()
+    reset(this.p, p.x, p.z, yaw)
+    this.camDir = yaw
+    this.pitch = pitch
+    this.eyeLevel = true
+  }
   recover() {
+    if (this.ride?.waymo) return
+    if (this.inside) return this.leave()
     let p = this.p,
       near = snap(p)
     if (this.action) {
@@ -124,24 +238,31 @@ export class Game {
     }
     const facing = this.action
       ? heading(near, this.target || this.action.path.at(-2))
-      : (Math.round(p.yaw / (Math.PI / 2)) * Math.PI) / 2
+      : near.angle + (near.road.oneway || Math.cos(p.yaw - near.angle) > 0 ? 0 : Math.PI)
     this.toSpot({ ...near, angle: facing })
     this.notify(this.action ? 'Back on course  /  −3 sec' : 'Back on the road')
   }
   enter(car) {
+    if (car.waymo) return this.requestWaymo(car)
+    this.disembark()
+    this.leave()
     if (this.walking && car !== this.car && car.mode === 'traffic') this.wanted(1)
     this.car = this.p = car
     this.walking = false
     car.mode = 'controlled'
     this.camDir = car.yaw
+    this.transit = null
     this.nearby = missions.find((m) => dist(car, m) < 16)
     this.orbit = this.rest = this.pitch = 0
     this.sound.effect('door')
   }
   interact() {
+    if (this.ride) return this.disembark()
+    if (this.inside) return this.leave()
     if (this.walking) {
-      const car = this.actors.closest(this.p)
+      const car = this.transit?.waymo ? this.transit : this.actors.closest(this.p)
       if (car) {
+        if (car.waymo) return this.requestWaymo(car)
         this.enter(car)
         this.notify(carNames[car.model])
       } else this.notify('Move closer to a car')
@@ -199,14 +320,26 @@ export class Game {
   }
   tick(dt, keys) {
     this.t += dt
+    if (this.inside) return this.room.tick(dt, keys, this)
     this.cooldown -= dt
     this.shake = damping(this.shake, 0, 10, dt)
     let p = this.p
+    if (this.ride) {
+      this.actors.tick(this, dt)
+      if (this.ride.ended) {
+        const destination = this.ride.trip?.name
+        this.disembark()
+        this.notify(destination ? 'Arrived at ' + destination : 'End of the line', 3.6)
+      }
+      return
+    }
     if (this.walking) walk(p, keys, dt, this.city.blocks, this.camDir + this.orbit)
     else drive(p, keys, dt, this.city.blocks, (v) => this.crash(v))
     this.actors.tick(this, dt)
     p = this.p
     const m = this.action
+    this.transit = this.walking && !m && !this.stars ? nearestRide(this.actors.cars, p) : null
+    this.entrance = !m && venues.find((v) => dist(p, v) < (this.walking ? 5.8 : 13))
     this.nearby = this.walking || m ? null : missions.find((q) => dist(p, q) < 16)
     if (!this.nearby && !this.walking && !m && this.p.model === 'taxi') {
       if (!this.fare || dist(this.fare.path[0], p) > 125) {
@@ -268,6 +401,7 @@ export class Game {
     })
   }
   draw(dt, camera, keys) {
+    if (this.inside) return this.room.draw(dt, camera, this)
     this.actors.draw(this, dt, this.t)
     this.effects(this, dt)
     for (const o of this.tapes) {
@@ -287,16 +421,38 @@ export class Game {
     }
     const yaw = this.camDir + this.orbit + (keys.rear ? Math.PI : 0)
     this.viewYaw = yaw
-    const zoom = foot ? 1 : [1, 1.38, 0.75][this.view]
+    if (this.cockpit || (foot && this.eyeLevel)) {
+      const eye = foot ? 1.61 : 1.22
+      const s = Math.sin(p.yaw),
+        c = Math.cos(p.yaw)
+      camera.position.set(
+        p.x + (foot ? 0 : -0.36 * c + 0.15 * s),
+        p.y + eye,
+        p.z + (foot ? 0 : 0.36 * s + 0.15 * c),
+      )
+      camera.rotation.set(
+        (foot ? -0.055 : p.pitch - 0.044) - this.pitch,
+        yaw,
+        foot ? 0 : p.roll * 0.86,
+        'YXZ',
+      )
+      camera.fov = 65 + (foot ? 0 : Math.abs(p.v) * 0.095)
+      camera.updateProjectionMatrix()
+      this.city.cull(p, yaw, this.t, this.profile.night)
+      return
+    }
+    const longVehicle = this.ride?.transit
+    const zoom = foot ? 1 : longVehicle ? 1.82 : this.ride ? 1 : [1, 1.38, 0.75][this.view]
     const thin = Math.max(0, 1.32 - camera.aspect)
     const radius = foot ? 4.4 : (7.55 + thin * 2.3) * zoom
-    const high = foot ? 2.51 : 2.85 + 0.82 * zoom + thin * 0.52
+    const high = foot ? 2.51 : longVehicle ? 5.87 : 2.85 + 0.82 * zoom + thin * 0.52
     const speed = Math.abs(p.v)
     const cos = Math.cos(yaw),
       sin = Math.sin(yaw)
     const sample = 1.65
     const slope =
-      (heightAt(p.x - sin * sample, p.z - cos * sample) - heightAt(p.x + sin * sample, p.z + cos * sample)) /
+      (heightAt(p.x - sin * sample, p.z - cos * sample, p.y) -
+        heightAt(p.x + sin * sample, p.z + cos * sample, p.y)) /
       (2 * sample)
     this.camSlope = damping(this.camSlope, slope, 7.5, dt)
     const tilt = this.pitch
@@ -307,17 +463,19 @@ export class Game {
       const x = p.x + sin * r,
         z = p.z + cos * r
       const boxes = this.city.blocks(x, z)
-      if (boxes?.some((b) => b.w > 1 && Math.abs(x - b.x) < b.w + 0.78 && Math.abs(z - b.z) < b.d + 0.78)) {
+      if (boxes?.some((b) => b.w > 1 && contactVector(b, x, z, 0.43))) {
         fraction = Math.max(0.14, (r - 0.2) / radius)
         break
       }
     }
     const x = p.x + sin * radius * fraction,
       z = p.z + cos * radius * fraction
-    const y = Math.max(heightAt(x, z) + 0.7, p.y + 1.3 + (cy - 1.3) * fraction)
+    const y = Math.max(heightAt(x, z, p.y) + 0.7, p.y + 1.3 + (cy - 1.3) * fraction)
     camera.position.set(x, y + this.shake * (Math.random() - 0.5), z)
     const desired = foot
-      ? 1.33
+      ? this.entrance
+        ? 1.91
+        : 1.33
       : 1.15 * zoom + 0.25 + clamp(-this.camSlope * 2.85, 0, 0.98) * (1 - clamp(speed / 21, 0, 0.64))
     const pitch = -Math.atan2(y - p.y - desired + tilt * 2.6, radius * fraction)
     camera.rotation.set(pitch, yaw, foot ? 0 : clamp(p.drift * 0.038, -0.028, 0.028), 'YXZ')
@@ -326,6 +484,6 @@ export class Game {
       camera.fov = damping(camera.fov, fov, 6, dt)
       camera.updateProjectionMatrix()
     }
-    this.city.cull(p, yaw, this.t)
+    this.city.cull(p, yaw, this.t, this.profile.night)
   }
 }

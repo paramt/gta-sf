@@ -508,3 +508,95 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+Map sources for Bayline
+
+City and County of San Francisco via DataSF
+  Street centerlines   https://data.sf.gov/d/3psu-pn9h
+  Building footprints  https://data.sf.gov/d/ynuv-fyni
+  Enterprise Addressing System base addresses  https://data.sf.gov/d/3mea-di5p
+  SFMTA Digital Curb driveway lines  https://data.sf.gov/d/wntw-x37e
+  Converted to approximate address-to-building and curb-to-wall associations.
+  A mapped driveway does not establish the location of a garage or entrance.
+  Land use             https://data.sf.gov/d/c5ge-t6pj
+  Assessor rolls       https://data.sf.gov/d/wv5m-vpq2
+  Building permits     https://data.sf.gov/d/i98e-djp9
+  Tall buildings       https://data.sf.gov/d/5kya-mfst
+  Historic status      https://data.sf.gov/d/3tsw-4idn
+  Landmarks            https://data.sf.gov/d/rzic-39gi
+  Historic districts   https://data.sf.gov/d/m22e-6hkz
+  Additional planning surveys via the San Francisco Planning Department
+  https://sfplanninggis.org/arcgiswa/rest/services/Preservation
+  Building attributes are joins and estimates across surveys of different dates.
+  Street tree list     https://data.sf.gov/d/tkzw-k3nq
+  Analysis neighborhoods  https://data.sf.gov/d/j2bu-swwd
+  Park boundaries      https://data.sf.gov/d/3nje-yn2u
+  https://data.sfgov.org/terms-of-use
+The data has been modified for a fictional game and is not intended for navigation.
+The City does not endorse this project. No assurance of accuracy or completeness is implied.
+
+Elevation derived from Mapzen Terrain Tiles and underlying public terrain data
+  https://registry.opendata.aws/terrain-tiles/
+  https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+  Includes USGS National Elevation Dataset and NOAA bathymetry where available.
+
+USGS 3D Elevation Program, public domain
+  https://registry.opendata.aws/usgs-lidar/
+  https://usgs-lidar-public.s3.us-west-2.amazonaws.com/CA_SanFrancisco_1_B23/ept.json
+  Seven hierarchy levels were sampled and joined to the building survey.
+
+USDA Farm Service Agency, National Agriculture Imagery Program (NAIP)
+  California aerial photographs, May 18 and 19, 2022. Public domain.
+  Distributed by NOAA Office for Coastal Management.
+  https://www.fisheries.noaa.gov/inport/item/70527
+  Reprojected and color-adjusted for the atlas, ground, roof and canopy layers.
+  Red and near-infrared observations combined with elevation data inform
+  the estimated vegetation patches. Plant types are illustrative.
+
+Building data, shoreline, park and walking overlays © OpenStreetMap contributors
+  https://www.openstreetmap.org/copyright
+  Northern California extract via Geofabrik
+  https://download.geofabrik.de/north-america/us/california/norcal.html
+  The derived overlay and building databases are distributed with this application under
+  the Open Database License 1.0 at https://opendatacommons.org/licenses/odbl/1-0/
+  See public/city/shores.bin and public/city/walks.bin or the script elements
+  tile-shores and tile-walks (base64) in the offline file. Both are gzipped JSON.
+  For buildings, see public/city/blocks.bin, building-names.bin and penthouses.bin,
+  or tile-blocks, tile-building-names and tile-penthouses in the offline document.
+  All are gzip streams. Names and roof features are JSON. The BSF3 building
+  record format is documented in tools/geo/README.md and decoded in src/stock.js.
+  Linked street data are in addresses.bin, frontages.bin and gardens.bin, or
+  tile-addresses, tile-frontages and tile-gardens in the offline document.
+  Coordinates use X = (longitude + 122.44) * 88110, Z = (37.765 - latitude) * 110990.
+
+Surface scans and sky panoramas from Poly Haven
+  CC0 1.0  https://polyhaven.com/license
+  Asphalt 04, Sergej Majboroda and Jenelle van Heerden
+    https://polyhaven.com/a/asphalt_04
+  Aerial Asphalt 01, Rob Tuytel
+    https://polyhaven.com/a/aerial_asphalt_01
+  Concrete Floor 03, Matterfield and Rob Tuytel
+    https://polyhaven.com/a/concrete_floor_03
+  Concrete Slab Wall 02, Amal Kumar
+    https://polyhaven.com/a/concrete_slab_wall_02
+  Brick Wall 001, Dimitrios Savva and Rob Tuytel
+    https://polyhaven.com/a/brick_wall_001
+  Grey Plaster 02, Rob Tuytel
+    https://polyhaven.com/a/grey_plaster_02
+  Grass Ground, Charlotte Baglioni
+    https://polyhaven.com/a/grass_ground
+  Aerial Grass Rock, Rob Tuytel
+    https://polyhaven.com/a/aerial_grass_rock
+  Coast Sand 02, Rob Tuytel
+    https://polyhaven.com/a/coast_sand_02
+  Roof Slates 02, Rob Tuytel
+    https://polyhaven.com/a/roof_slates_02
+  Bark Platanus, Dimitrios Savva
+    https://polyhaven.com/a/bark_platanus
+  Island Tree 01 leaf texture, Rob Tuytel and Rico Cilliers
+    https://polyhaven.com/a/island_tree_01
+  Sunflowers and Industrial Sunset, Sergej Majboroda and Jarod Guest
+    https://polyhaven.com/a/sunflowers_puresky
+    https://polyhaven.com/a/industrial_sunset_puresky
+  Qwantani Moonrise, Greg Zaal and Jarod Guest
+    https://polyhaven.com/a/qwantani_moonrise_puresky

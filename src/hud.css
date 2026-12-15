@@ -160,7 +160,8 @@ h1 {
     400 clamp(37px, 3.3vw, 67px)/1.14 Yellowtail,
     cursive;
   padding: 0 8px 5px 1px;
-  transform: rotate(-4deg);
+  transform: rotate(-2deg);
+  margin-top: 4px;
   transform-origin: left;
 }
 .account {
@@ -263,7 +264,7 @@ h1 {
 }
 .unit {
   text-transform: uppercase;
-  font: 700 0.216em/.94 var(--type);
+  font: 700 0.216em/0.94 var(--type);
   letter-spacing: 0.045em;
   padding-bottom: 0.27em;
 }
@@ -399,7 +400,8 @@ kbd {
   text-shadow: 0 2px 4px #1b2138a0;
 }
 #toast {
-  max-width: 77vw;
+  width: max-content;
+  max-width: 41vw;
   top: calc(var(--edge) + 23px);
   left: 50%;
   transform: translateX(-50%);
@@ -414,6 +416,39 @@ kbd {
 }
 #toast:empty {
   display: none;
+}
+.broadcast,
+.broadcast small {
+  display: flex;
+  align-items: center;
+}
+.broadcast {
+  gap: 20px;
+  text-align: left;
+  font: italic 700 21px/1.15 var(--type);
+}
+.broadcast small {
+  gap: 5px;
+  color: var(--gold);
+  text-transform: uppercase;
+  font: 700 11px/1.4 Barlow, sans-serif;
+  letter-spacing: 0.14em;
+}
+.broadcast button {
+  white-space: nowrap;
+  font: 600 13px Barlow, sans-serif;
+}
+.broadcast button:hover {
+  color: var(--gold);
+}
+@media (pointer: coarse) {
+  .broadcast kbd {
+    display: none;
+  }
+  .broadcast button {
+    padding: 10px 6px;
+    color: var(--gold);
+  }
 }
 #mobile {
   display: none;
@@ -486,6 +521,7 @@ aside {
   height: 100%;
   cursor: crosshair;
   object-fit: contain;
+  touch-action: none;
 }
 #mapTip {
   position: absolute;
@@ -569,6 +605,11 @@ h2 {
 }
 #bindings kbd {
   margin: 0 0 0 4px;
+}
+@media (max-width: 1260px) {
+  #tips [data-key="T"] ~ [data-key="Esc"] {
+    display: none;
+  }
 }
 @media (max-width: 1140px) {
   #tips {
@@ -838,5 +879,542 @@ h2 {
   .studio h2,
   .studio .kicker {
     margin-left: 14px;
+  }
+}
+
+/* Street names and activity prompts */
+.location {
+  max-width: min(37vw, 520px);
+}
+#street {
+  margin: -3px 0 0 2px;
+  font-size: clamp(13px, 1.05vw, 17px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 4px #101522cc;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#job {
+  top: calc(var(--edge) + clamp(106px, 8.5vw, 143px));
+}
+#interaction {
+  position: absolute;
+  bottom: calc(var(--edge) + 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  max-width: 90%;
+  padding: 9px 17px 9px 10px;
+  border-radius: 10px;
+  background: #101b2cee;
+  box-shadow: 0 3px 16px #0d102737;
+  color: var(--cream);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#interaction kbd {
+  color: var(--night);
+  background: var(--gold);
+  min-width: 27px;
+  font-size: 15px;
+  line-height: 25px;
+  border: 0;
+}
+#interaction:is(:hover, :focus-visible) {
+  background: #ffe196;
+  color: var(--night);
+}
+#interaction:hover kbd {
+  color: #fff;
+  background: var(--night);
+}
+.indoors #stars,
+.indoors #chase,
+.focused #tips,
+.focused .location,
+.focused .account {
+  display: none;
+}
+.indoors #toast {
+  max-width: 40vw;
+  top: var(--edge);
+}
+.focused #interaction {
+  bottom: 14px;
+  font-size: 14px;
+  padding: 6px 11px 6px 6px;
+}
+.focused #interaction kbd {
+  font-size: 12px;
+  min-width: 23px;
+  line-height: 21px;
+}
+.focused #toast {
+  max-width: 86vw;
+  font-size: 14px;
+  top: 12px;
+  padding: 6px 13px;
+}
+
+/* Keep all three categories reachable regardless of available map height. */
+#mapTip {
+  font-size: clamp(11px, 0.97vw, 14px);
+  text-align: center;
+  max-width: 93%;
+}
+.directory {
+  --travel: #51e5fc;
+  --venue: #bea1ff;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(12px, 1.43vw, 22px);
+  min-height: 0;
+  overflow: hidden;
+}
+#categories {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 18px;
+  border-radius: 10px;
+  background: #0a1322;
+}
+#categories button {
+  --mark: #ffd05a;
+  flex: 1;
+  justify-content: center;
+  border-radius: 7px;
+  padding: 10px 3px;
+  font-size: 14px;
+  gap: 8px;
+  color: #d4dbe9;
+  background: none;
+}
+#categories #showSpots {
+  --mark: var(--travel);
+}
+#categories #showVenues {
+  --mark: var(--venue);
+}
+#categories i {
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: var(--mark);
+}
+#showSpots i {
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+#showVenues i {
+  border-radius: 2px;
+}
+#categories button:hover {
+  background: #ffffff12;
+}
+#categories [aria-pressed='true'] {
+  background: #263550;
+  color: var(--mark);
+}
+.directoryScroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: thin;
+  scrollbar-color: #506284 transparent;
+  touch-action: pan-y;
+}
+.directory:has(#showSpots[aria-pressed='true']) #directoryHeading {
+  color: var(--travel);
+}
+.directory:has(#showVenues[aria-pressed='true']) #directoryHeading,
+#venues b {
+  color: var(--venue);
+}
+#venues,
+#spots,
+#jobs {
+  display: grid;
+  gap: 7px;
+  margin: 13px 0 4px;
+}
+#spots button {
+  min-height: 45px;
+  padding: 9px 12px;
+  line-height: 1.15;
+}
+#venues b {
+  font-size: 19px;
+  margin-right: 3px;
+}
+#venues button,
+#jobs button {
+  padding: 12px 14px;
+}
+#venues button:hover,
+#venues button:focus-visible {
+  background: #bea1ff26;
+}
+#spots button:hover,
+#spots button:focus-visible {
+  background: #51e5fc23;
+}
+#summary {
+  border-top: 1px solid #ffffff19;
+  padding-top: 14px;
+  margin-top: 16px;
+  line-height: 1.19;
+  font-size: 13px;
+}
+.presets {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: #ffffff0e;
+  border-radius: 8px;
+}
+.presets span {
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+}
+.menu .presets button {
+  font-size: 14px;
+  justify-content: center;
+  padding: 10px 3px;
+}
+.menu .presets [aria-pressed='true'] {
+  color: var(--night);
+  background: var(--gold);
+}
+@media (max-width: 940px) {
+  #categories button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .directory {
+    padding: 12px;
+  }
+  #job {
+    top: 113px;
+  }
+  .indoors #toast {
+    top: 26%;
+    max-width: 73vw;
+  }
+}
+@media (pointer: coarse), (max-width: 650px) {
+  .location {
+    max-width: 54vw;
+  }
+  #district {
+    font-size: clamp(24px, 5.9vw, 33px);
+    line-height: 1.06;
+    margin-top: 7px;
+  }
+  #street {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  #interaction {
+    bottom: 107px;
+    font-size: 15px;
+    padding: 8px 12px 8px 8px;
+    max-width: 94vw;
+  }
+  #hud:not(.indoors) #interaction {
+    top: 38%;
+    bottom: auto;
+  }
+  #hud.focused #interaction {
+    top: 11px;
+    left: auto;
+    right: 12px;
+    bottom: auto;
+    transform: none;
+  }
+  .focused #toast {
+    top: auto;
+    bottom: 12px;
+  }
+  #mobile #gamePad {
+    right: 50%;
+    transform: translateX(50%);
+    gap: 9px;
+  }
+  #gamePad button {
+    width: clamp(49px, 14vw, 83px);
+    height: clamp(49px, 11vh, 74px);
+    font-weight: 700;
+    font-size: 18px;
+    background: #0b1323dd;
+  }
+  #gamePad span {
+    color: var(--gold);
+  }
+  .focused #mobile #mobileMenu {
+    left: 12px;
+    right: auto;
+    top: 11px;
+  }
+  .focused #mobileMenu button:first-child {
+    display: none;
+  }
+  #job {
+    top: 104px;
+  }
+  #toast {
+    max-width: 82vw;
+  }
+  #categories {
+    margin-bottom: 11px;
+  }
+  #summary {
+    margin-top: 9px;
+    padding-top: 8px;
+    font-size: 12px;
+  }
+  #pad,
+  #pedals,
+  #gamePad {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (max-width: 600px) {
+  #jobs,
+  #spots,
+  #venues {
+    margin-top: 9px;
+  }
+  #venues button,
+  #jobs button {
+    padding: 8px 11px;
+    font-size: 15px;
+  }
+  #job {
+    top: 124px;
+  }
+  .directory .kicker {
+    display: none;
+  }
+  .directory {
+    padding: 9px;
+  }
+  #categories {
+    margin-bottom: 2px;
+  }
+  #mobile button {
+    width: clamp(43px, 14.6vw, 59px);
+  }
+  #mobileMenu button {
+    width: 43px;
+  }
+  #mobile #gamePad button {
+    width: clamp(48px, 18vw, 77px);
+  }
+}
+@media (max-height: 530px) {
+  .directory {
+    padding: 10px;
+  }
+  #job {
+    top: 91px;
+  }
+  .location #district {
+    font-size: 23px;
+    margin-top: 4px;
+  }
+  .location #street {
+    font-size: 11px;
+  }
+  #categories,
+  #summary {
+    margin: 6px 0;
+    padding-top: 5px;
+  }
+  .directory .kicker {
+    display: none;
+  }
+  #jobs,
+  #venues,
+  #spots {
+    margin: 3px 0 4px;
+  }
+  .indoors #toast {
+    top: 2%;
+    max-width: 43%;
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .focused #toast {
+    top: auto;
+    bottom: 3%;
+  }
+}
+#findPlace {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 12px;
+  width: min(332px, calc(100% - 120px));
+  z-index: 4;
+}
+#lookup {
+  width: 100%;
+  padding: 10px 12px;
+  background: #101e32ed;
+  color: white;
+  border: 1px solid #d1e4ff29;
+  border-radius: 9px;
+  font:
+    600 15px Barlow,
+    sans-serif;
+  box-shadow: 0 2px 10px #09182d42;
+  outline-color: #7ddcec;
+}
+#lookup::placeholder {
+  color: #d3dfec;
+}
+#matches {
+  margin-top: 4px;
+  padding: 6px 9px;
+  background: #101e32fa;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+  max-height: min(302px, 44vh);
+  overflow: auto;
+  touch-action: pan-y;
+}
+#matches div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+}
+#matches div + div {
+  border-top: 1px solid #ffffff20;
+}
+#matches strong {
+  min-width: 76px;
+  flex: 1;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#matches small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: #b7c7d9;
+  margin-top: 4px;
+}
+#matches button {
+  border-radius: 5px;
+  background: #2a394f;
+  color: #a3edff;
+  padding: 7px;
+  font:
+    700 13px Barlow,
+    sans-serif;
+}
+#matches button:last-child {
+  color: #ffdf8c;
+}
+#matches button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+#matches button:enabled:hover {
+  background: #455875;
+}
+@media (max-width: 850px) {
+  #findPlace {
+    width: calc(100% - 66px);
+    left: 55px;
+    transform: none;
+    top: 9px;
+  }
+  #lookup {
+    font-size: 13px;
+    padding: 7px;
+  }
+  #matches div { flex-wrap:wrap }
+  #matches small {
+    display: none;
+  }
+  #matches {
+    font-size: 12px;
+    max-height: 25vh;
+  }
+}
+#photo {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 26px;
+  pointer-events: none;
+  color: white;
+  gap: 12px;
+  background: linear-gradient(transparent 79%, #061321ab);
+  text-shadow: 0 2px 6px #102034;
+}
+#photo i {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #ffffffba;
+  border-radius: 50%;
+  box-shadow: 0 0 4px #09121db0;
+  transform: translate(-50%, -50%);
+}
+#photo.clean {
+  opacity: 0;
+}
+#photo:not(.clean) button {
+  pointer-events: auto;
+}
+#photo span {
+  display: block;
+  font:
+    400 34px Yellowtail,
+    cursive;
+}
+#photo small,
+#photo section {
+  font:
+    600 14px Barlow,
+    sans-serif;
+}
+#photo button {
+  color: white;
+  font:
+    700 14px Barlow,
+    sans-serif;
+  background: #122136cf;
+  border: 1px solid #ffffff30;
+  border-radius: 7px;
+  padding: 11px 15px;
+  margin-left: 3px;
+}
+#photo button:hover {
+  background: #263e5b;
+}
+#photo button[data-photo='Enter'] {
+  color: #182535;
+  background: #ffc45a;
+  text-shadow: none;
+}
+@media (max-width: 1130px) {
+  #photo section {
+    display: none;
   }
 }

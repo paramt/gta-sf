@@ -1,0 +1,23 @@
+{
+  "sources": {
+    "vegetation": "USDA NAIP California, 18\u201319 May 2022, red, green, blue and near-infrared bands. Input file checksums in aerial-stats.json.",
+    "metadata": "https://www.fisheries.noaa.gov/inport/item/70527",
+    "lidar": "https://usgs-lidar-public.s3.us-west-2.amazonaws.com/CA_SanFrancisco_1_B23/ept.json",
+    "driveways": "https://data.sf.gov/d/wntw-x37e",
+    "buildings": "https://data.sf.gov/d/ynuv-fyni"
+  },
+  "notes": "Estimated low vegetation near street-facing walls. Dates, shadows, tree canopies, limited point density and georegistration errors can cause omissions and misplaced patches. Dimensions and height are approximations. Species and property boundaries are not identified.",
+  "format": "Gzip. Little-endian header <4sII SFG1, building count, patch count. Records <IhhhBBBB sorted by section ordinal, X and Z in quarter meters, yaw in 0.0001 radians, full width and depth in decimeters, estimated height in centimeters, relative vegetation score 0\u2013255.",
+  "inputSections": 179213,
+  "wallsWithSetback": 91960,
+  "candidatePatches": 7949,
+  "patches": 7218,
+  "sections": 4571,
+  "medianSupportedSamplesOutOfNine": 8,
+  "projectedAreaSquareMeters": 14782.74,
+  "medianWidthMeters": 1.3,
+  "medianDepthMeters": 1.3,
+  "medianHeightMeters": 0.56,
+  "sha256": "5ca9f14e4fc3e873805476e6418713a17599e3726bcc4759cbdcfebf8923b172",
+  "compressedBytes": 72543
+}

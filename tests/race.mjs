@@ -1,77 +1,142 @@
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import assert from 'node:assert/strict'
-const server = await createServer({ server: { port: 5196, host: '127.0.0.1' }, logLevel: 'warn' })
+
+const server = await createServer({
+  server: { port: 5196, host: '127.0.0.1', hmr: false, watch: null },
+  logLevel: 'warn',
+})
 await server.listen()
-const b = await chromium.launch({
+const browser = await chromium.launch({
   headless: true,
   channel: process.env.BROWSER || 'chrome',
-  args: ['--enable-unsafe-swiftshader'],
+  args: ['--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
 })
 try {
-  const page = await b.newPage()
+  const page = await browser.newPage({ viewport: { width: 960, height: 660 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForFunction(() => window.bayline)
-  const summary = await page.evaluate(async () => {
+  const results = await page.evaluate(async () => {
     const { g } = window.bayline
     const { missions } = await import('/src/routes.js')
-    const { coast, dist } = await import('/src/city.js')
+    const { dist, clamp, onSpan } = await import('/src/city.js')
     const { heading, angleDelta } = await import('/src/dynamics.js')
-    // Drive a continuous center line with the same controls and collision code used in play.
-    const line = [{ x: 2, z: -97.5 }, { x: 2, z: -338 }, { x: -422, z: -338 }, ...coast]
-    const len = [0]
-    for (let i = 1; i < line.length; i++) len.push(len.at(-1) + dist(line[i], line[i - 1]))
-    function at(d) {
-      let i = 0
-      while (i < line.length - 2 && len[i + 1] < d) i++
-      const t = (d - len[i]) / (len[i + 1] - len[i])
-      const p = line[i],
-        q = line[i + 1]
-      return { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }
-    }
-    g.start(missions[0])
-    let d = 0,
-      last = 0,
-      changes = [],
-      stuck = 0
-    for (let n = 0; n < 95 * 90 && g.action; n++) {
-      const p = g.p
-      for (let i = d + 0.25, lastD = d + 12; i <= lastD; i += 0.25) if (dist(p, at(i)) < dist(p, at(d))) d = i
-      let speed = 34
-      for (const v of [240.5, 664.5])
-        if (v > d - 5) speed = Math.min(speed, Math.sqrt(100 + 31 * Math.max(0, v - d - 10)))
-      if ((d > 683 && d < 851) || d > 1460) speed = Math.min(speed, 19)
-      const target = at(d + Math.max(9, p.v * 0.58))
-      const delta = angleDelta(p.yaw, heading(p, target)) - p.steer * 0.24
-      const keys = {
-        up: p.v < speed,
-        down: p.v > speed + 0.6,
-        left: delta > 0.012,
-        right: delta < -0.012,
-        space: false,
+
+    function race(job) {
+      // Use the GPS path as a reference line. Aim down the road and brake
+      // before turns. There are no pose resets, checkpoint skips or time bonuses.
+      const line = []
+      for (const p of job.legs.flat()) if (!line.length || dist(line.at(-1), p) > 2.5) line.push(p)
+      const len = [0]
+      for (let i = 1; i < line.length; i++) len.push(len.at(-1) + dist(line[i - 1], line[i]))
+      const total = len.at(-1)
+      function at(distance) {
+        const d = clamp(distance, 0, total)
+        let a = 0,
+          b = len.length - 1
+        while (b - a > 1) {
+          const m = (a + b) >> 1
+          if (len[m] > d) b = m
+          else a = m
+        }
+        const p = line[a],
+          q = line[b],
+          t = (d - len[a]) / (len[b] - len[a])
+        return { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }
       }
-      g.tick(1 / 90, keys)
-      if (last !== g.stage || n % 900 === 0)
-        changes.push([
-          g.stage,
-          Math.round(95 - g.time),
-          Math.round(d),
-          Math.round(p.x),
-          Math.round(p.z),
-          Math.round(p.v),
-        ])
-      last = g.stage
-      stuck = p.v < 0.8 ? stuck + 1 : 0
-      if (stuck > 360) {
-        changes.push([d, p.x, p.z, p.yaw, dist(p, at(d)), target])
-        break
+      // Calculate a speed profile and propagate braking distances back from corners.
+      const limits = new Float32Array(Math.ceil(total) + 1)
+      limits.fill(43)
+      for (let i = limits.length - 2; i >= 0; i--) {
+        const a = at(i - 10),
+          b = at(i),
+          c = at(i + 10)
+        const bend = Math.abs(angleDelta(heading(a, b), heading(b, c)))
+        const top = clamp(14.5 / Math.max(0.01, bend), 7.8, 43)
+        limits[i] = Math.min(top, Math.sqrt(limits[i + 1] ** 2 + 30))
       }
+
+      g.start(job)
+      let d = 0,
+        stuck = 0,
+        peakError = 0
+      const spans = new Set()
+      for (let n = 0; n < job.time * 90 && g.action; n++) {
+        const p = g.p
+        let best = dist(p, at(d))
+        for (let i = d + 0.22, stop = Math.min(total, d + 13); i <= stop; i += 0.22) {
+          const gap = dist(p, at(i))
+          if (gap < best) {
+            best = gap
+            d = i
+          }
+        }
+        peakError = Math.max(peakError, best)
+        const speed = limits[Math.min(limits.length - 1, Math.floor(d + 4))]
+        const target = at(d + Math.max(7.6, p.v * 0.51))
+        const delta = angleDelta(p.yaw, heading(p, target)) - p.steer * 0.19
+        g.tick(1 / 90, {
+          up: p.v < speed,
+          down: p.v > speed + 0.58,
+          left: delta > 0.012,
+          right: delta < -0.012,
+          space: false,
+          shift: false,
+        })
+        const span = onSpan(p.x, p.z)
+        if (span && Math.abs(p.y - span.s.deck) < 1.25) spans.add(span.s.name)
+        stuck = p.v < 0.8 ? stuck + 1 : 0
+        if (stuck > 360 || best > 33) break
+      }
+      const result = {
+        name: job.name,
+        distance: Math.round(d),
+        total: Math.round(total),
+        time: g.profile.best[job.name],
+        limit: job.time,
+        stage: g.stage,
+        gates: job.path.length - 1,
+        peakError: Math.round(peakError * 10) / 10,
+        spans: [...spans],
+      }
+      if (!result.time) {
+        result.failure = {
+          x: g.p.x,
+          z: g.p.z,
+          elapsed: job.time - g.time,
+          target: g.target,
+          aim: at(d + 7.6),
+        }
+        g.finish(false)
+      }
+      return result
     }
-    return { changes, time: g.profile.best[missions[0].name], message: g.message }
+    // Isolate navigation, suspension, steering and world collisions from
+    // randomly arriving vehicles. The companion play test leaves traffic on.
+    const actors = g.actors.tick
+    g.actors.tick = () => {}
+    try {
+      return missions.filter((m) => m.type === 'Time trial').map(race)
+    } finally {
+      g.actors.tick = actors
+    }
   })
-  console.log(summary)
-  assert.ok(summary.time > 0 && summary.time < 95)
+  console.log(results)
+  assert.deepEqual(errors, [])
+  assert.ok(results.length >= 4)
+  for (const result of results) {
+    assert.ok(result.time > 0 && result.time < result.limit, result.name + ' failed')
+    assert.equal(result.stage, result.gates + 1)
+    assert.ok(result.total - result.distance < 22)
+  }
+  const spans = results.flatMap((r) => r.spans)
+  assert.ok(spans.includes('Golden Gate Bridge') && spans.includes('Bay Bridge'))
 } finally {
-  await b.close()
+  await browser.close()
   await server.close()
 }

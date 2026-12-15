@@ -1,5 +1,12 @@
 node_modules/
 dist/
 Bayline.html
+Bayline-Streets.html
 .DS_Store
 *.blend1
+
+__pycache__/
+*.pyc
+/.radio-takes/
+# Local secrets written by `elevenlabs onboard`
+/.env

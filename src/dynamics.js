@@ -1,5 +1,5 @@
-import { B, LEFT, RIGHT, NORTH, SOUTH, clamp, heightAt, onCoast, streetDist } from './city.js'
-
+import { clamp, ground, heightAt, sidewalkRise, roadDist, deckBelow } from './city.js'
+import { contactVector } from './districts.js'
 export const damping = (a, b, k, dt) => b + (a - b) * Math.exp(-dt * k)
 export const angleDelta = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
 export const heading = (a, b) => Math.atan2(a.x - b.x, a.z - b.z)
@@ -7,42 +7,43 @@ export function orientation(p, span = 1.44) {
   const { x, z, yaw } = p,
     c = Math.cos(yaw),
     s = Math.sin(yaw)
-  const front = heightAt(x - s * span, z - c * span),
-    back = heightAt(x + s * span, z + c * span)
-  const l = heightAt(x - c * 0.8, z + s * 0.8),
-    r = heightAt(x + c * 0.8, z - s * 0.8)
+  const front = heightAt(x - s * span, z - c * span, p.y),
+    back = heightAt(x + s * span, z + c * span, p.y)
+  const l = heightAt(x - c * 0.8, z + s * 0.8, p.y),
+    r = heightAt(x + c * 0.8, z - s * 0.8, p.y)
   return { pitch: Math.atan((front - back) / (span * 2)), roll: Math.atan((r - l) / 1.6) }
 }
 export function confine(p, blocks, radius) {
   let x = p.x,
     z = p.z
-  const coast = z < NORTH * B - 7 && (z < NORTH * B - 12 || Math.abs(x + 420) < 11 || Math.abs(x - 504) < 11)
-  if (coast) {
-    const s = onCoast(x, z),
-      limit = (s.bridge ? 8.65 : 9.27) - radius
-    if (s.d > limit) {
-      if (s.d > 18) z = NORTH * B - 12 + radius
-      else {
-        x = s.x + ((x - s.x) * limit) / s.d
-        z = s.z + ((z - s.z) * limit) / s.d
-      }
-    }
+  const span = deckBelow(x, z, p.y)
+  if (span && span.surface > ground(x, z) + 1.3 && span.road.len > 7) {
+    const edge = span.road.width * 0.5 + 0.41 - radius
+    const shift = clamp(span.side, -edge, edge) - span.side
+    x -= span.road.dz * shift
+    z += span.road.dx * shift
   } else {
-    x = clamp(x, LEFT * B - 13 + radius, RIGHT * B + 13 - radius)
-    z = clamp(z, NORTH * B - 12 + radius, SOUTH * B + 13 - radius)
-  }
-  const list = blocks(x, z)
-  if (list)
-    for (const b of list) {
-      const u = x - b.x,
-        v = z - b.z,
-        dx = b.w + radius - Math.abs(u),
-        dz = b.d + radius - Math.abs(v)
-      if (dx > 0 && dz > 0) {
-        if (dx < dz) x += u > 0 ? dx : -dx
-        else z += v > 0 ? dz : -dz
-      }
+    x = clamp(x, -7050, 7520)
+    z = clamp(z, -8270, 6330)
+    const h = heightAt(x, z, p.y)
+    if (h < 0.64) {
+      const dx = ground(x + 2, z) - ground(x - 2, z),
+        dz = ground(x, z + 2) - ground(x, z - 2)
+      const n = Math.max(0.00001, Math.hypot(dx, dz))
+      const back = clamp(((0.64 - h) * 4) / n, 0.08, 1.4)
+      x += (back * dx) / n
+      z += (back * dz) / n
     }
+    const list = blocks(x, z)
+    if (list && roadDist(x, z) > -radius - 0.35)
+      for (const b of list) {
+        const shift = contactVector(b, x, z, radius)
+        if (shift) {
+          x += shift.x
+          z += shift.z
+        }
+      }
+  }
   const impact = Math.hypot(x - p.x, z - p.z)
   p.x = x
   p.z = z
@@ -78,7 +79,7 @@ export function drive(p, keys, dt, blocks, crash) {
   force -= Math.sin(p.pitch) * 5.6 * Math.min(1, abs * 0.5)
   force -= p.v * abs * 0.0044
   if (hand) force -= Math.sign(p.v) * (turn ? 10 : 20)
-  if (streetDist(p.x) > 8.7 && streetDist(p.z) > 8.7 && p.z > -344) force -= p.v * 0.57
+  if (roadDist(p.x, p.z) > 1.15) force -= p.v * 0.57
   p.v = clamp(p.v + dt * force, -12, p.turbo ? 60 : 51)
   if (Math.abs(p.v) < 0.075 && !gas && !reverse) p.v = 0
   const speedFactor = Math.min(1, abs / 6.5)
@@ -109,7 +110,7 @@ export function drive(p, keys, dt, blocks, crash) {
       p.v *= strike > abs * 0.55 ? -0.24 : 0.92
     }
   }
-  const floor = heightAt(p.x, p.z),
+  const floor = heightAt(p.x, p.z, p.y) + sidewalkRise(p.x, p.z, 1.2),
     tilt = orientation(p)
   p.vy -= 23 * dt
   p.y += p.vy * dt
@@ -136,7 +137,7 @@ export function walk(p, keys, dt, blocks, dir) {
   confine(p, blocks, 0.38)
   if (keys.space && p.air === 0) p.vy = 6.4
   p.vy -= 16 * dt
-  const floor = heightAt(p.x, p.z)
+  const floor = heightAt(p.x, p.z, p.y) + sidewalkRise(p.x, p.z)
   p.y = Math.max(floor, p.y + p.vy * dt)
   p.air = p.y - floor
   if (!p.air) p.vy = 0

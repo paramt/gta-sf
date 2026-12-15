@@ -1,0 +1,27 @@
+{
+  "source": "https://data.sf.gov/d/wntw-x37e",
+  "license": "Open Data Commons Public Domain Dedication and License 1.0",
+  "provider": "SFMTA Digital Curb, Curb Zones and All Policies",
+  "filter": "policy_category='Driveway' AND shape IS NOT NULL",
+  "roadSource": "https://data.sf.gov/d/3psu-pn9h",
+  "buildingSource": "https://data.sf.gov/d/ynuv-fyni",
+  "rows": 136365,
+  "dataAsOf": [
+    "2026-12-11T19:00:31.000"
+  ],
+  "suitableWidthAndShape": 131679,
+  "orientedDriveways": 128002,
+  "sightlinesWithConsensus": 113373,
+  "admissibleWallHits": 113249,
+  "ambiguousWallHits": 2,
+  "format": "gzip, no header. <i8h per section. Signed ID, origin x/z in quarter meters, observed curb x/z in quarter meters, width in decimeters, street-facing yaw in 0.0001 radians, projected wall x/z in quarter meters",
+  "notes": "Position of the curb cut is measured. Garage use, door placement and facade shape are inferences. At most one opening per section. An absent record means unknown.",
+  "byteStride": 20,
+  "matchedSections": 105714,
+  "distinctDataSFIds": 105175,
+  "fiveRayConsensus": 96780,
+  "fourRayConsensus": 8934,
+  "alignedWithPrimaryStreet": 98724,
+  "medianCurbToWallMeters": 5.27,
+  "sha256": "237c60f09338dfcf3cf804e847ea39bcdcaacd0ffad6183263a4353a727e8617"
+}

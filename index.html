@@ -12,10 +12,12 @@
   </head>
   <body>
     <canvas id="game"></canvas>
+    <audio id="bayfm" preload="none" loop></audio>
     <div id="hud" hidden>
       <div class="location">
-        <div class="kicker"><i class="stripes"></i>San Francisco</div>
+        <div class="kicker"><i class="stripes"></i><span id="locationHint">San Francisco</span></div>
         <div id="district">Russian Hill</div>
+        <div id="street"></div>
       </div>
       <div class="account">
         <div id="stars"></div>
@@ -23,11 +25,24 @@
         <div id="chase"></div>
       </div>
       <div id="job" hidden></div>
+      <button id="interaction" hidden><kbd>E</kbd><span id="interactionText"></span></button>
+      <section id="waymoTrip" class="waymo" aria-label="Waymo ride" hidden>
+        <div class="wm-line"><svg class="wm-mark" aria-hidden="true"><use href="#wmW"/></svg>
+          <span class="wm-label">En route</span><span id="wmRemaining"></span>
+          <button id="wmRate" title="Fast-forward the simulation" aria-label="Change ride playback speed">
+            <svg viewBox="0 0 18 12" width="14" height="12" aria-hidden="true"><path fill="currentColor" d="M0 0l9 6-9 6zm9 0l9 6-9 6z"/></svg>
+            <span>1×</span>
+          </button>
+        </div>
+        <strong id="wmTarget"></strong>
+        <div class="wm-track"><i id="wmProgress"></i></div>
+        <div class="wm-actions"><button id="wmChange">Change destination</button><button id="wmEnd">End ride</button></div>
+      </section>
       <div id="marker" hidden>
         <div id="distance"></div>
         <div id="symbol">❯</div>
       </div>
-      <div id="toast"></div>
+      <div id="toast" role="status"></div>
       <button id="radar" aria-label="Open city map">
         <canvas width="512" height="512" id="mini"></canvas><span id="north">N</span>
       </button>
@@ -48,6 +63,62 @@
           ><button data-hold="space">Drift</button>
         </div>
         <div id="pedals"><button data-hold="down">▼</button><button data-hold="up">▲</button></div>
+        <div id="gamePad" aria-label="Activity controls" hidden>
+          <button data-hold="left">A <span>←</span></button><button data-hold="up">W <span>↑</span></button>
+          <button data-hold="down">S <span>↓</span></button
+          ><button data-hold="right">D <span>→</span></button>
+        </div>
+      </div>
+    </div>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <symbol id="wmW" viewBox="0 0 44 24" fill="none" stroke-width="6.2" stroke-linecap="round">
+        <path d="M31.5 20 41 4" stroke="#428bf6"/><path d="M3 4 12.5 20" stroke="#19bb83"/>
+        <path d="M12.5 20 22 4" stroke="#249dff"/><path d="M22 4 31.5 20" stroke="#12d2b1"/>
+      </symbol>
+      <symbol id="wmPin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85">
+        <path d="M20 10c0 5.3-8 12-8 12S4 15.3 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>
+      </symbol>
+    </svg>
+    <dialog id="waymoDialog" class="waymo" aria-labelledby="wmTitle">
+      <div class="wm-line">
+        <svg class="wm-mark" aria-hidden="true"><use href="#wmW"/></svg>
+        <strong id="wmModel"></strong>
+        <button id="wmDismiss" class="wm-icon" aria-label="Close Waymo">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <h2 id="wmTitle">Where to?</h2>
+      <section id="wmSearch">
+        <label class="wm-field">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg>
+          <input id="waymoSearch" type="search" aria-label="Waymo destination" placeholder="Enter an address or place" autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus />
+        </label>
+        <div id="wmHeading" class="wm-label" aria-live="polite">Suggestions</div>
+        <div id="wmResults" aria-label="Destination results"></div>
+        <p id="wmMessage" role="status" hidden></p>
+      </section>
+      <section id="wmReview" hidden>
+        <canvas id="wmMap" role="img" aria-label="Street route from pickup to drop-off"></canvas>
+        <div class="wm-stops">
+          <div><small>Pickup</small><b id="wmFrom"></b></div>
+          <div><small>Drop-off</small><b id="wmTo"></b></div>
+        </div>
+        <div class="wm-actions">
+          <button id="wmBack" class="wm-icon" aria-label="Choose another destination">
+            <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          </button>
+          <button id="wmStart"><span>Start ride</span><small id="wmEstimate"></small></button>
+        </div>
+      </section>
+    </dialog>
+    <div id="photo" hidden>
+      <div><span></span><small></small></div>
+      <i hidden></i>
+      <section>WASD Move · Space / Q Height · Drag Look · Scroll Zoom · Click Focus · H Hide</section>
+      <div>
+        <button data-photo="KeyF">Deep focus</button><button data-photo="KeyY">Time</button
+        ><button data-photo="KeyB">Weather</button><button data-photo="Enter">Save photo</button
+        ><button data-photo="KeyP">Exit</button>
       </div>
     </div>
     <div id="overlay" hidden>
@@ -62,20 +133,38 @@
         </header>
         <div id="mapPane">
           <div class="map">
+            <div id="findPlace">
+              <input
+                id="lookup"
+                type="search"
+                aria-label="Search streets and intersections"
+                placeholder="Street, intersection or coordinates"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <div id="matches" hidden></div>
+            </div>
             <canvas id="bigmap" width="1500" height="1500"></canvas
             ><span id="mapTip">Click a street to set GPS</span>
           </div>
-          <aside>
-            <div class="kicker">Street jobs</div>
-            <div id="jobs"></div>
-            <div class="kicker">Fast travel</div>
-            <div id="spots"></div>
+          <aside class="directory">
+            <div id="categories" role="group" aria-label="Map destinations">
+              <button id="showJobs" aria-controls="jobs"><i></i>Jobs</button>
+              <button id="showSpots" aria-controls="spots"><i></i>Travel</button>
+              <button id="showVenues" aria-controls="venues"><i></i>Venues</button>
+            </div>
+            <div class="directoryScroll">
+              <div class="kicker" id="directoryHeading">Street jobs</div>
+              <div id="jobs"></div>
+              <div id="spots" hidden></div>
+              <div id="venues" hidden></div>
+            </div>
             <div id="summary"></div>
           </aside>
         </div>
         <div id="garage" hidden>
           <div class="studio">
-            <span class="kicker">Bayline Customs</span>
+            <span class="kicker">Westside Customs</span>
             <h2>Comet GT</h2>
             <canvas id="preview"></canvas><small>Drag to rotate</small>
           </div>

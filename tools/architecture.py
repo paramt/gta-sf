@@ -32,6 +32,9 @@ BRASS = 'ffb23e'
 CORAL = 'c84235'
 
 
+PANE = ['244355','28495f','334760','3c667a','365971','28506a','507584','e6ab66']
+
+
 def rgb(c):
     return tuple(int(c[i:i+2],16)/255 for i in (0,2,4)) if isinstance(c,str) else c
 
@@ -51,11 +54,20 @@ class Geometry:
         self.verts=[]
         self.faces=[]
         self.colors=[]
+        self.uv=[]
         self.rand=Random(name)
 
     def add(self,p,c,top=None):
         idx=len(self.verts)
         self.verts.extend(p)
+        # Encode the surface family as an offset in UV0. Each pane gets a
+        # continuous local 0..1 coordinate for the runtime interior shader.
+        if len(p)==4 and (c in PANE or c in (GLASS,'4b8191') or top in (NAVY,GLASS)):
+            key=2.+2.*(idx%503)
+            self.uv.extend(((key,1.),(key+1.,1.),(key+1.,0.),(key,0.)))
+        else:
+            tag=-2. if c==ROOF else (-1. if self.name.startswith('House') else 0.)
+            self.uv.extend([(tag,0.)]*len(p))
         self.faces.append(tuple(range(idx,idx+len(p))))
         if top is not None:
             lo=min(v[2] for v in p)
@@ -72,6 +84,8 @@ class Geometry:
         colors=mesh.color_attributes.new(name='Color',type='BYTE_COLOR',domain='CORNER')
         for entry,c in zip(colors.data,self.colors):
             entry.color_srgb=(*c,1)
+        uvs=mesh.uv_layers.new(name='UVMap')
+        for entry,p in zip(uvs.data,self.uv): entry.uv=p
         mesh.materials.append(mat)
         mesh.update()
         assert not mesh.validate(),self.name
@@ -140,13 +154,13 @@ class Plane:
 
 
 def glass(g):
-    return g.rand.choice(['244355','28495f','334760','3c667a','365971','28506a','507584','e6ab66'])
+    return g.rand.choice(PANE)
 
 
 def window(f,x,z,w,h,trim=CREAM,detail=1):
     f.panel(x,-.024,z-.11,w+.3,h+.25,tint(trim,.72),trim)
     tone=glass(f.g)
-    f.panel(x,-.05,z,w,h,tint(tone,1.14),tint(tone,.66))
+    f.panel(x,-.05,z,w,h,tone,tint(tone,.66))
     if detail:
         f.panel(x,-.074,z+h*.59,w,.09,trim)
         f.panel(x,-.074,z+h*.89,w,h*.11,tint(tone,.54))
@@ -789,7 +803,7 @@ def build(low=False):
             assert abs(v.co.x)<=sx/2+.001 and abs(v.co.y)<=sy/2+.001,(obj.name,tuple(v.co))
     export_path=OUT.with_stem('architecture-low') if low else OUT
     bpy.ops.export_scene.gltf(filepath=str(export_path),export_format='GLB',
-                              export_vertex_color='ACTIVE',export_texcoords=False,
+                              export_vertex_color='ACTIVE',export_texcoords=True,
                               export_animations=False,export_yup=True,export_cameras=False)
 
 

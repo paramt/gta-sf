@@ -1,195 +1,421 @@
-// City coordinates use meters. North is -Z. The Blender build and simulation share this survey.
-export const B = 84,
-  LEFT = -7,
-  RIGHT = 7,
-  NORTH = -4,
-  SOUTH = 8
-export const clamp = (n, a, b) => Math.max(a, Math.min(b, n))
-export const mix = (a, b, t) => a + (b - a) * t
+// Local East-South projection centered on San Francisco. Distances and elevations are meters.
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+export const mix = (a, b, f) => a + (b - a) * f
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-export const point = (x, z, y = 0) => ({ x, y, z })
+export const point = (x, z, y = 0) => ({ x, z, y })
+export const geo = (lon, lat) => point((lon + 122.44) * 88110, (37.765 - lat) * 110990)
+export const coordinates = (x, z) => [x / 88110 - 122.44, 37.765 - z / 110990]
 export function seedRandom(seed) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 }
-const sq = (x) => x * x
-function elevation(i, j) {
-  const hill = (x, z, w, d, h) => h * Math.exp(-sq((i - x) / w) - sq((j - z) / d))
-  const coast = Math.min(1, (j + 4) * 0.44, 8 - j, (7 - Math.abs(i)) * 0.62)
-  return (
-    5 +
-    Math.round(
-      coast *
-        (hill(-0.45, 0.05, 2.8, 2.27, 57) +
-          hill(2.45, -1.9, 1.33, 1.5, 30) +
-          hill(-4, 1.85, 2, 3.8, 29) +
-          hill(-1.7, 5.85, 2.15, 1.8, 50) +
-          hill(4.5, 5, 2, 1.95, 12)),
-    )
-  )
-}
-export const heights = Array.from({ length: SOUTH - NORTH + 1 }, (_, j) =>
-  Array.from({ length: RIGHT - LEFT + 1 }, (_, i) => elevation(i + LEFT, j + NORTH)),
-)
-function fade(v) {
-  const t = clamp(v - 9, 0, 66)
-  return (t < 6 ? (t * t) / 12 : t > 60 ? 60 - sq(66 - t) / 12 : t - 3) / 60
-}
-export function ground(x, z) {
-  const i = clamp(Math.floor(x / B), LEFT, RIGHT - 1),
-    j = clamp(Math.floor(z / B), NORTH, SOUTH - 1)
-  const u = fade(x - i * B),
-    v = fade(z - j * B)
-  const a = heights[j - NORTH],
-    b = heights[j - NORTH + 1],
-    k = i - LEFT
-  return mix(mix(a[k], a[k + 1], u), mix(b[k], b[k + 1], u), v)
-}
-export const parks = [
-  [-6, 2],
-  [-5, 2],
-  [-4, 2],
-  [-6, 3],
-  [-5, 3],
-  [-4, 3],
-  [-2, 5],
-  [-1, 5],
-  [-2, 6],
-  [0, 3],
-  [2, -2],
-  [3, -4],
-  [-3, -4],
-  [-6, -4],
-  [5, 1],
-  [1, 6],
-  [-3, 0],
-  [-7, 6],
-  [6, 6],
-  [-4, 6],
-  [-2, -2],
-]
-export const isPark = (i, j) => parks.some(([x, z]) => x === i && z === j)
-export const bridgeStart = point(-336, -504, 29)
-export const bridgeEnd = point(270, -504 - Math.sqrt(640 * 640 - 606 * 606), 29)
-export const bridgeAngle = -Math.atan2(606, bridgeStart.z - bridgeEnd.z)
-// A closed coastal loop connects the Presidio, Golden Gate, Marin, and Embarcadero.
-const a = bridgeStart,
-  b = bridgeEnd
-function spline(controls) {
-  let pts = []
-  for (let i = 1; i < controls.length - 2; i++) {
-    const [p, q, r, s] = controls.slice(i - 1, i + 3)
-    const count = Math.ceil(Math.hypot(r[0] - q[0], r[1] - q[1]) / 8)
-    for (let m = 0; m < count; m++) {
-      let t = m / count
-      const xyz = q.map(
-        (v, k) =>
-          mix(v, r[k], t * t * (3 - 2 * t)) + 0.5 * t * (1 - t) * ((r[k] - p[k]) * (1 - t) - (s[k] - v) * t),
-      )
-      pts.push(point(...xyz))
-    }
+export async function mapFile(key) {
+  const embedded = typeof document !== 'undefined' && document.getElementById('tile-' + key)
+  let data
+  if (embedded) {
+    const binary = atob(embedded.textContent)
+    embedded.remove()
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)
+    data = new Blob([bytes]).stream()
+  } else if (typeof window !== 'undefined') {
+    data = (await fetch('/city/' + key + '.bin')).body
+  } else {
+    const moduleName = 'node:fs/promises'
+    const file = await import(/* @vite-ignore */ moduleName)
+    data = new Blob([await file.readFile('public/city/' + key + '.bin')]).stream()
   }
-  return [...pts, point(...controls.at(-2))]
+  return new Response(data.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-const west = spline([
-  [-420, -300, 5],
-  [-420, -344, 5],
-  [-420, -373, 7],
-  [-425, -423, 17],
-  [-418, -460, 24],
-  [-392, -482, 28],
-  [-360, -496, 29],
-  [a.x, a.z, 29],
-  [-312, -512, 29],
-])
-const east = spline([
-  [b.x - 24, b.z + 8, 29],
-  [b.x, b.z, 29],
-  [b.x + 24, b.z - 8, 29],
-  [355, -721, 31],
-  [441, -783, 39],
-  [536, -798, 52],
-  [614, -753, 57],
-  [631, -682, 54],
-  [586, -635, 44],
-  [522, -600, 31],
-  [504, -540, 23],
-  [504, -470, 19],
-  [504, -398, 10],
-  [504, -363, 6],
-  [504, -344, 5],
-  [504, -300, 5],
-])
-export const coast = [...west, ...east]
-export const segments = coast.slice(1).map((q, i) => {
-  const p = coast[i],
-    len = dist(p, q),
-    dx = (q.x - p.x) / len,
-    dz = (q.z - p.z) / len
-  return { p, q, len, dx, dz, bridge: p.x === a.x && p.z === a.z }
-})
-export function onCoast(x, z) {
+export const roads = [],
+  nodes = [],
+  spans = [],
+  spots = []
+export const parks = [],
+  neighborhoods = [],
+  venues = [],
+  waterfront = [],
+  footpaths = []
+export let heights, vegetation, horizon, footprints, trees, crowns, assessor, buildingNames, units
+const roadCells = new Map()
+export const key = (x, z, s = 128) => Math.floor(x / s) * 2048 + Math.floor(z / s)
+export const bounds = (x, z, r) => [
+  Math.floor((x - r) / 128),
+  Math.floor((z - r) / 128),
+  Math.floor((x + r) / 128),
+  Math.floor((z + r) / 128),
+]
+export function roadsNear(x, z, radius = 120) {
+  const [l, t, r, b] = bounds(x, z, radius),
+    result = new Set()
+  for (let i = l; i <= r; i++)
+    for (let j = t; j <= b; j++) {
+      const bucket = roadCells.get(i * 2048 + j)
+      if (bucket)
+        for (const e of bucket)
+          if (e.left <= x + radius && e.right >= x - radius && e.top <= z + radius && e.bottom >= z - radius)
+            result.add(e)
+    }
+  return [...result]
+}
+export function project(x, z, road) {
+  const { p, dx, dz, len } = road
+  const t = clamp((x - p.x) * dx + (z - p.z) * dz, 0, len)
+  const u = p.x + t * dx,
+    v = p.z + t * dz
+  return { x: u, z: v, road, t, d: Math.hypot(x - u, z - v), side: (z - p.z) * dx - (x - p.x) * dz }
+}
+export function nearest(x, z, filter = null) {
   let best = Infinity,
     result
-  for (let i = 0; i < segments.length; i++) {
-    const s = segments[i],
-      { p, q, dx, dz, len } = s
-    const t = clamp((x - p.x) * dx + (z - p.z) * dz, 0, len)
-    const cx = p.x + t * dx,
-      cz = p.z + t * dz,
-      d = sq(x - cx) + sq(z - cz)
-    if (d < best) {
-      best = d
-      result = {
-        x: cx,
-        z: cz,
-        y: mix(p.y, q.y, t / len),
-        dx,
-        dz,
-        i,
-        t,
-        d: Math.sqrt(d),
-        offset: (z - cz) * dx - (x - cx) * dz,
-        bridge: s.bridge,
+  for (let r = 45; r < 30000; r *= 3) {
+    for (const e of roadsNear(x, z, r)) {
+      if (filter && !filter(e)) continue
+      const a = project(x, z, e)
+      if (a.d < best) {
+        best = a.d
+        result = a
       }
     }
+    if (best < r) return result
   }
   return result
 }
-export const streetDist = (v) => Math.abs(v - Math.round(v / B) * B)
-export function heightAt(x, z) {
-  if (z < NORTH * B - 8) {
-    let near = onCoast(x, z)
-    if (near.d < 14) return near.y
+export function roadDist(x, z) {
+  const local = roadCells.get(key(x, z))
+  let best = 50
+  if (local)
+    for (const e of local) {
+      const a = x - e.p.x,
+        b = z - e.p.z,
+        t = clamp(a * e.dx + b * e.dz, 0, e.len)
+      best = Math.min(best, Math.sqrt((a - t * e.dx) ** 2 + (b - t * e.dz) ** 2) - e.width * 0.5)
+    }
+  return best
+}
+// Matches the raised Blender curb sections in terrain.js. Walkers and
+// parking maneuvers use different transition widths at the edge of the road.
+export function sidewalkRise(x, z, soft = 0.19) {
+  const local = roadCells.get(key(x, z))
+  if (!local) return 0
+  let rise = 0,
+    clear = 10
+  for (const e of local) {
+    if (e.fromY !== undefined) continue
+    const a = x - e.p.x,
+      b = z - e.p.z
+    const t = clamp(a * e.dx + b * e.dz, 0, e.len)
+    const d = Math.sqrt((a - t * e.dx) ** 2 + (b - t * e.dz) ** 2) - e.width * 0.5
+    clear = Math.min(d, clear)
+    if (clear < -0.08) return 0
+    const extent = e.width < 8 ? 2.66 : 4.53
+    if (
+      d >= extent ||
+      e.len <= 27 ||
+      e.bridge ||
+      e.kind.startsWith('motorway') ||
+      (e.name === 'Lombard St' && e.width < 7)
+    )
+      continue
+    rise = Math.max(rise, clamp((extent - d) / soft, 0, 1))
   }
-  let h = ground(x, z)
-  return h + (streetDist(x) > 7.96 && streetDist(z) > 7.96 ? 0.16 : 0)
+  return 0.123 * rise * clamp((clear + 0.08) / soft, 0, 1)
+}
+function terrain(data, x, z, n, s, scale) {
+  const a = clamp(x / s + (n >> 1), 0, n - 1.001),
+    b = clamp(z / s + (n >> 1), 0, n - 1.001)
+  const i = Math.floor(a),
+    j = Math.floor(b),
+    k = i + j * n
+  return mix(mix(data[k], data[k + 1], a - i), mix(data[k + n], data[k + n + 1], a - i), b - j) * scale
+}
+export function ground(x, z) {
+  if (Math.max(Math.abs(x), Math.abs(z)) > 8190) return terrain(horizon, x, z, 769, 64, 0.05)
+  return terrain(heights, x, z, 2049, 8, 0.02)
+}
+export function onSpan(x, z, margin = 15) {
+  if (z > -2500 || (x > -3000 && x < 4300)) return
+  for (const s of spans) {
+    const u = x - s.p.x,
+      v = z - s.p.z
+    const t = u * s.dx + v * s.dz,
+      side = v * s.dx - u * s.dz
+    if (t >= 0 && t <= s.len && Math.abs(side) < margin) return { t, side, s }
+  }
+}
+// Keep freeway decks and surface streets separate where they cross. A reference
+// height lets a driver pass under a ramp or stay on it through the same point.
+function viaducts() {
+  for (const span of spans) {
+    span.fromY = span.toY = span.deck
+    for (const end of [span.p, span.q]) {
+      const south = end === span.p
+      const reach = span.span === 1 ? (south ? 522 : 790) : south ? 620 : 531
+      const queue = [[end, 0]],
+        seen = new Map()
+      while (queue.length) {
+        const [node, d] = queue.pop()
+        if (d >= reach * 1.33 || (seen.get(node) ?? Infinity) <= d) continue
+        seen.set(node, d)
+        for (const id of node.links) {
+          const road = roads[id]
+          if (!road.bridge && road.kind.startsWith('motorway')) {
+            const to = road.p === node ? road.q : road.p
+            queue.push([to, d + road.len])
+          }
+        }
+      }
+      for (const [node, d] of seen) {
+        const h = ground(node.x, node.z)
+        const t = clamp(d / reach, 0, 1)
+        const valley = span.span === 1 ? (south ? 54 : 22) : south ? 26 : 42
+        const y = mix(span.deck, valley, t)
+        node.deck = Math.max(h, mix(y, h, clamp((t - 0.78) / 0.22, 0, 1)))
+        if (node.links.some((i) => !roads[i].kind.startsWith('motorway'))) node.deck = h
+      }
+      for (const node of seen.keys())
+        for (const id of node.links) {
+          const e = roads[id]
+          if (e.bridge || !e.kind.startsWith('motorway')) continue
+          const a = ground(e.p.x, e.p.z),
+            b = ground(e.q.x, e.q.z)
+          const from = e.p.deck ?? a,
+            to = e.q.deck ?? b
+          if (from > a + 0.01 || to > b + 0.01) {
+            e.fromY = from
+            e.toY = to
+          }
+        }
+    }
+  }
+}
+export function roadHeight(x, z, e) {
+  if (e.fromY === undefined) return ground(x, z)
+  const along = clamp(((x - e.p.x) * e.dx + (z - e.p.z) * e.dz) / e.len, 0, 1)
+  return mix(e.fromY, e.toY, along)
+}
+export function deckBelow(x, z, y) {
+  if (z > -1990 || (x > -2580 && x < 3850)) return
+  const nearby = roadCells.get(key(x, z))
+  if (!nearby) return
+  let best = Infinity,
+    result
+  for (const e of nearby) {
+    if (e.fromY === undefined) continue
+    const a = project(x, z, e)
+    if (a.d >= best || a.d > e.width * 0.5 + 3.9) continue
+    const surface = roadHeight(x, z, e)
+    if (y !== undefined && y < surface - 3.2) continue
+    best = a.d
+    result = { ...a, surface }
+  }
+  if (y === undefined && result) {
+    for (const e of nearby) if (e.fromY === undefined && project(x, z, e).d < best - 0.1) return
+  }
+  return result
+}
+const shoreCells = new Map()
+function registerShore(features) {
+  for (const item of features) {
+    const [kind, , ring, base] = item
+    waterfront.push(item)
+    if (kind === 'marina') continue
+    const [x, z, , width, depth] = base
+    const radius = Math.hypot(width, depth) * 0.51
+    for (let i = Math.floor((x - radius) / 64); i <= Math.floor((x + radius) / 64); i++)
+      for (let j = Math.floor((z - radius) / 64); j <= Math.floor((z + radius) / 64); j++) {
+        const id = i * 2048 + j
+        if (!shoreCells.has(id)) shoreCells.set(id, [])
+        shoreCells.get(id).push({ kind, ring })
+      }
+  }
+}
+export function landUse(x, z) {
+  const bucket = shoreCells.get(key(x, z, 64))
+  if (bucket) for (const { kind, ring } of bucket) if (contains(x, z, ring)) return kind
+}
+export function heightAt(x, z, y) {
+  const ramp = deckBelow(x, z, y)
+  if (ramp) return ramp.surface
+  const h = ground(x, z)
+  return h < 2.46 && landUse(x, z) === 'pier' ? 2.46 : h
+}
+export function contains(x, z, ring) {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [a, b] = ring[i],
+      [c, d] = ring[j]
+    if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) inside = !inside
+  }
+  return inside
+}
+function region([name, ring]) {
+  const xs = ring.map((p) => p[0]),
+    zs = ring.map((p) => p[1])
+  const l = Math.min(...xs),
+    r = Math.max(...xs),
+    t = Math.min(...zs),
+    b = Math.max(...zs)
+  return { name, ring, x: (l + r) / 2, z: (t + b) / 2, l, r, t, b }
 }
 export function district(x, z) {
-  if (z < -350)
-    return x < -329
-      ? 'Presidio'
-      : x < 270
-        ? 'Golden Gate Bridge'
-        : z < -560
-          ? 'Marin Headlands'
-          : 'Bay Crossing'
-  if (x < -480) return 'Ocean Beach'
-  if (x > 476) return 'Embarcadero'
-  if (z < -262) return x < -184 ? 'Presidio' : x > 288 ? 'North Beach' : 'Fisherman’s Wharf'
-  if (z > 395) return x < -273 ? 'Sunset' : x < 25 ? 'Twin Peaks' : 'Mission District'
-  if (x < -255 && z > 144) return 'Golden Gate Park'
-  if (x < -200) return 'Richmond'
-  if (z > 216) return x < 0 ? 'Haight-Ashbury' : 'SoMa'
-  if (x > 235) return z < -104 ? 'Telegraph Hill' : 'Financial District'
-  if (x > 105 && z < -76) return 'North Beach'
-  if (z > 42) return x > 40 ? 'Union Square' : 'Pacific Heights'
-  return x < -60 ? 'Pacific Heights' : 'Russian Hill'
+  const span = onSpan(x, z, 22)
+  if (span) return span.s.name
+  if (z < -5270 && x < 0) return 'Marin Headlands'
+  if (x < -6100 && z > -1350) return 'Ocean Beach'
+  if (z < -4550 && x > 1800 && x < 2950) return 'Fisherman’s Wharf'
+  if (x > 2980 && x < 3490 && z < -3710) return 'Telegraph Hill'
+  if (z > -2850 && z < -2300 && x > 2580 && x < 3180) return 'Union Square'
+  if (x > 3890 && z < -2250 && z > -3390) return 'Embarcadero'
+  for (const h of neighborhoods) {
+    if (x < h.l || x > h.r || z < h.t || z > h.b) continue
+    if (contains(x, z, h.ring))
+      return h.name === 'South of Market' ? 'SoMa' : h.name.replace('/South Beach', '').split('/')[0]
+  }
+  return 'San Francisco'
 }
-export const spots = [
-  { x: 2, z: -97.5, name: 'Russian Hill', angle: 0 },
-  { x: -420, z: -330, name: 'Golden Gate', angle: 0 },
-  { x: 334, z: 232, name: 'Downtown', angle: 0 },
-  { x: -587, z: 80, name: 'Ocean Beach', angle: Math.PI },
-  { x: 5, z: -336, name: 'The Wharf', angle: -Math.PI / 2 },
-  { x: 538, z: -798, name: 'Marin', angle: -1.77 },
-]
+export function streetSpot(name, x, z, yaw, street) {
+  const s = nearest(x, z, (e) => e.name === street) || nearest(x, z)
+  const { dx, dz, oneway, width } = s.road
+  const k = Math.sin(yaw) * dx + Math.cos(yaw) * dz > 0 ? -1 : 1
+  const offset = (oneway ? 0 : s.road.bridge ? width / 4 : Math.min(2.1, width * 0.23)) * k
+  return { name, x: s.x - dz * offset, z: s.z + dx * offset, angle: Math.atan2(-k * dx, -k * dz) }
+}
+function network(data) {
+  const byCoord = new Map(),
+    connected = new Map()
+  function node([x, z]) {
+    const id = Math.round(x * 2) * 100000 + Math.round(z * 2)
+    if (!byCoord.has(id)) {
+      const p = { x, z, id: nodes.length, links: [] }
+      nodes.push(p)
+      byCoord.set(id, p)
+    }
+    return byCoord.get(id)
+  }
+  for (const [n, k, one, w, rail, span, path] of data.ways) {
+    const name = data.names[n],
+      kind = data.kinds[k]
+    for (let j = 1; j < path.length; j++) {
+      const p = node(path[j - 1]),
+        q = node(path[j]),
+        len = dist(p, q)
+      if (len < 0.1) continue
+      const pair = Math.min(p.id, q.id) * 100000 + Math.max(p.id, q.id)
+      if (connected.has(pair)) {
+        const other = connected.get(pair)
+        if (other.p === q || !one) {
+          other.oneway = false
+          other.width = Math.min(22, w * 1.76)
+        }
+        continue
+      }
+      const e = {
+        id: roads.length,
+        p,
+        q,
+        dx: (q.x - p.x) / len,
+        dz: (q.z - p.z) / len,
+        len,
+        width: w,
+        name,
+        oneway: !!one,
+        kind,
+        rail: !!rail,
+        span,
+        bridge: span === 1 || span === 2,
+        left: Math.min(p.x, q.x),
+        right: Math.max(p.x, q.x),
+        top: Math.min(p.z, q.z),
+        bottom: Math.max(p.z, q.z),
+      }
+      if (e.bridge) {
+        e.deck = span === 1 ? 81 : 73
+        spans.push(e)
+      }
+      connected.set(pair, e)
+      roads.push(e)
+      p.links.push(e.id)
+      q.links.push(e.id)
+      for (let i = Math.floor((e.left - 24) / 128); i <= Math.floor((e.right + 24) / 128); i++) {
+        for (let j = Math.floor((e.top - 24) / 128); j <= Math.floor((e.bottom + 24) / 128); j++) {
+          const index = i * 2048 + j
+          if (!roadCells.has(index)) roadCells.set(index, [])
+          roadCells.get(index).push(e)
+        }
+      }
+    }
+  }
+  // Tag the largest contiguous component for route snapping.
+  let largest = []
+  for (const n of nodes) {
+    if (n.visited) continue
+    const queue = [n]
+    n.visited = true
+    for (const p of queue)
+      for (const id of p.links) {
+        const r = roads[id],
+          q = r.p === p ? r.q : r.p
+        if (!q.visited) {
+          q.visited = true
+          queue.push(q)
+        }
+      }
+    if (queue.length > largest.length) largest = queue
+  }
+  for (const p of largest) p.main = true
+  viaducts()
+  spots.push(
+    streetSpot('Russian Hill', 1790, -4140, 0.15, 'Hyde St'),
+    streetSpot('Golden Gate', -3310, -5290, 0, 'Golden Gate Bridge'),
+    streetSpot('Nob Hill', 2620, -2983, -1.42, 'California St'),
+    streetSpot('Lombard', 1815, -4111, -1.45, 'Lombard St'),
+    streetSpot('The Wharf', 2614, -4653, 1.75, 'Jefferson St'),
+    streetSpot('Embarcadero', 4063, -3277, -2.58, 'The Embarcadero'),
+    streetSpot('Painted Ladies', 643, -1220, 0, 'Steiner St'),
+    streetSpot('Golden Gate Park', -4020, -456, 1.6, 'Lincoln Way'),
+    streetSpot('Twin Peaks', -617, 1179, 0, 'Twin Peaks Blvd'),
+    streetSpot('Mission', 1857, 1060, 0, 'Mission St'),
+    streetSpot('Ocean Beach', -6260, -510, 3.14, 'Great Hwy'),
+    streetSpot('Bay Bridge', 4870, -2965, -0.74, 'Bay Bridge'),
+    streetSpot('Esprit Park', 4360, 442, Math.PI, 'Minnesota St'),
+  )
+}
+export async function loadCity() {
+  if (roads.length) return
+  const [atlas, surface, far, blocks, canopy, shores, walks, roll, labels, groves, massing] =
+    await Promise.all(
+      [
+        'atlas',
+        'surface',
+        'horizon',
+        'blocks',
+        'canopy',
+        'shores',
+        'walks',
+        'assessor',
+        'building-names',
+        'groves',
+        'penthouses',
+      ].map(mapFile),
+    )
+  heights = new Int16Array(surface, 0, 2049 ** 2)
+  vegetation = new Uint8Array(surface, 2049 ** 2 * 2)
+  horizon = new Int16Array(far)
+  footprints = new DataView(blocks)
+  assessor = new DataView(roll)
+  buildingNames = JSON.parse(new TextDecoder().decode(labels))
+  trees = new Int16Array(canopy)
+  crowns = new Int16Array(groves)
+  units = new Map()
+  for (const [id, x, z, boxes] of JSON.parse(new TextDecoder().decode(massing))) {
+    if (!units.has(id)) units.set(id, [])
+    units.get(id).push({ x: x / 4, z: z / 4, boxes })
+  }
+  footpaths.push(...JSON.parse(new TextDecoder().decode(walks)).paths)
+  registerShore(JSON.parse(new TextDecoder().decode(shores)).features)
+  const data = JSON.parse(new TextDecoder().decode(atlas))
+  footpaths.push(...data.walks)
+  parks.push(...data.parks.map(region))
+  neighborhoods.push(...data.regions.map(region))
+  network(data)
+}

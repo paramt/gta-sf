@@ -1,0 +1,376 @@
+.waymo {
+  --wm-ink: #0f2639;
+  --wm-dim: #536b7f;
+  --wm-blue: #1260cf;
+  color: var(--wm-ink);
+  font:
+    600 16px/1.3 Barlow,
+    sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  touch-action: manipulation;
+}
+#waymoDialog {
+  width: min(410px, calc(100vw - 26px));
+  max-width: none;
+  max-height: calc(100dvh - 34px);
+  margin: auto clamp(20px, 6vw, 120px) auto auto;
+  padding: 24px;
+  background: #fbfdff;
+  border: none;
+  border-radius: 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 90px #04173169;
+  touch-action: pan-y;
+}
+#waymoDialog::backdrop {
+  background: linear-gradient(100deg, #0b20311f, #051e3b85);
+}
+.wm-line,
+.wm-actions,
+.wm-field,
+#wmResults button,
+#wmStart {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wm-mark {
+  display: block;
+  width: 34px;
+  height: 22px;
+}
+#wmModel {
+  font-size: 16px;
+  font-weight: 700;
+}
+.wm-icon,
+#wmResults button > span {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf1f8;
+  color: #225076;
+  flex-shrink: 0;
+}
+.wm-icon svg,
+.wm-field svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+  flex-shrink: 0;
+}
+#wmDismiss {
+  margin-left: auto;
+}
+#wmTitle {
+  font:
+    700 36px/1.14 Barlow,
+    sans-serif;
+  color: var(--wm-ink);
+  letter-spacing: -0.03em;
+  margin: 18px 0;
+  text-transform: none;
+}
+.wm-field {
+  background: #eef4fb;
+  border-radius: 14px;
+  padding: 0 16px;
+  color: var(--wm-blue);
+  border: 2px solid transparent;
+}
+.wm-field:focus-within {
+  background: white;
+  border-color: #2474de;
+  box-shadow: 0 0 0 3px #2f84f51a;
+}
+#waymoSearch {
+  font: inherit;
+  font-size: 17px;
+  width: 100%;
+  min-width: 0;
+  height: 49px;
+  color: var(--wm-ink);
+  background: none;
+  padding: 0;
+  border: none;
+  outline: 0;
+  user-select: text;
+}
+#waymoSearch::placeholder {
+  color: var(--wm-dim);
+  font-weight: 500;
+}
+.wm-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.114em;
+  text-transform: uppercase;
+}
+#wmHeading {
+  color: var(--wm-dim);
+  margin: 24px 0 6px;
+}
+#wmResults button {
+  width: 100%;
+  border-radius: 12px;
+  text-align: left;
+  padding: 11px 6px;
+}
+#wmResults button + button {
+  border-top: 1px solid #e6eef6;
+}
+#wmResults button > div {
+  flex: 1;
+  min-width: 0;
+}
+#wmResults button > span {
+  background: #e7f2ff;
+  color: var(--wm-blue);
+}
+#wmResults svg {
+  width: 19px;
+  height: 19px;
+}
+.waymo b,
+.waymo small {
+  display: block;
+}
+.waymo small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--wm-dim);
+}
+#wmResults button small:last-child {
+  margin-top: 1px;
+}
+#wmResults button > small {
+  font-size: 13px;
+  white-space: nowrap;
+}
+#wmResults button:hover,
+#wmResults button:focus-visible,
+.wm-icon:hover {
+  background: #eaf3ff;
+}
+#waymoDialog button:focus-visible {
+  outline: 2px solid #186ddf;
+  outline-offset: 2px;
+}
+#wmMessage {
+  font-size: 15px;
+  color: var(--wm-dim);
+  line-height: 1.45;
+}
+#wmMap {
+  display: block;
+  width: 100%;
+  height: clamp(126px, 25dvh, 210px);
+  border-radius: 15px;
+}
+.wm-stops {
+  display: grid;
+  gap: 15px;
+  margin: 20px 0 24px;
+  padding-left: 28px;
+  position: relative;
+}
+.wm-stops > div {
+  position: relative;
+}
+.wm-stops:before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  bottom: 33px;
+  left: 7px;
+  width: 2px;
+  background: #bdcfe3;
+}
+.wm-stops > div:before {
+  content: '';
+  position: absolute;
+  left: -26px;
+  top: 5px;
+  width: 6px;
+  height: 6px;
+  background: white;
+  border-radius: 50%;
+  border: 3px solid #176cd0;
+  box-shadow: 0 0 0 3px #fbfdff;
+}
+.wm-stops > div + div:before {
+  border-color: #06997f;
+}
+.wm-stops b {
+  font-size: 17px;
+}
+#wmBack {
+  width: 52px;
+  height: 52px;
+}
+#wmStart {
+  flex: 1;
+  background: #135eca;
+  color: white;
+  border-radius: 27px;
+  min-height: 52px;
+  padding: 10px 19px;
+  justify-content: space-between;
+  font-size: 17px;
+  font-weight: 700;
+}
+#wmStart small {
+  color: #ecf6ff;
+  font-size: 14px;
+  font-weight: 600;
+}
+#wmStart:hover {
+  background: #064eab;
+}
+#waymoTrip {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--edge);
+  background: #0c1b2cf5;
+  border: 1px solid #ffffff32;
+  border-radius: 19px;
+  color: white;
+  padding: 16px 18px;
+  width: 305px;
+  box-shadow: 0 8px 32px #06101f45;
+}
+#waymoTrip .wm-line {
+  gap: 8px;
+}
+#waymoTrip .wm-mark {
+  width: 26px;
+  height: 18px;
+}
+#waymoTrip .wm-label {
+  font-size: 11px;
+  color: #76ebda;
+}
+#wmTarget {
+  display: block;
+  font-size: 21px;
+  margin: 6px 0 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#wmRemaining {
+  margin-left: auto;
+  font-size: 14px;
+  color: #dbeaff;
+  font-variant-numeric: tabular-nums;
+}
+.wm-track {
+  height: 5px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #304762;
+  margin-bottom: 13px;
+}
+#wmProgress {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #36a3ff, #35ddbc);
+}
+#waymoTrip .wm-actions {
+  gap: 8px;
+}
+#waymoTrip button {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 5px;
+  color: #e0eeff;
+  border-radius: 12px;
+  background: #273f59;
+  flex: 1;
+}
+#waymoTrip #wmChange {
+  flex: 1.75;
+  background: #cceaff;
+  color: #102d49;
+}
+#waymoTrip #wmRate {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#waymoTrip #wmRate.fast {
+  background: #74efdb;
+  color: #12384a;
+}
+#waymoTrip button:hover {
+  filter: brightness(1.14);
+}
+@media (max-width: 980px) {
+  #waymoTrip {
+    bottom: calc(var(--edge) + 49px);
+  }
+}
+@media (max-width: 610px) {
+  #waymoDialog {
+    margin: auto auto 14px;
+    padding: 20px;
+  }
+  #wmTitle {
+    font-size: 30px;
+  }
+  #waymoTrip {
+    width: min(302px, calc(100vw - 132px));
+    right: 10px;
+    bottom: 14px;
+    padding: 12px;
+  }
+  #waymoTrip .wm-label {
+    display: none;
+  }
+  #waymoTrip button {
+    font-size: 13px;
+  }
+  #waymoTrip #wmChange {
+    flex: 1.6;
+  }
+  #wmTarget {
+    font-size: 18px;
+  }
+  #hud:has(#waymoTrip:not([hidden])) #radar {
+    left: 9px;
+    bottom: 20px;
+    width: 100px;
+  }
+}
+@media (max-height: 620px) {
+  #waymoDialog {
+    padding: 16px 20px;
+  }
+  #wmTitle {
+    font-size: 27px;
+    margin: 10px 0;
+  }
+  #wmResults button {
+    padding-block: 8px;
+  }
+  #wmHeading {
+    margin-top: 12px;
+  }
+  .wm-stops {
+    margin: 13px 0 15px;
+    gap: 9px;
+  }
+}

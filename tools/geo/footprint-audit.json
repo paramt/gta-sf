@@ -1,0 +1,21 @@
+{
+  "comparedTo": "DataSF ynuv-fyni, per-ID local planar intersection vs packed polygons before landmark substitutions",
+  "streamSHA256": "485c8439b04300a1d8ba3ff31bb619455bc17271bd1fca7524e45df81d07075b",
+  "sourceIds": 177023,
+  "sourceParts": 177117,
+  "supplementalWayIds": 2077,
+  "supplementalParts": 2096,
+  "invalidPackedRings": 0,
+  "sourceAreaM2": 32577119.17,
+  "intersectionM2": 32425437.59,
+  "unionM2": 32705644.7,
+  "sourceAreaCovered": 0.99534392,
+  "areaWeightedIoU": 0.99143245,
+  "medianIoU": 0.98872102,
+  "centroidDisplacementMeters": {
+    "50": 0.0246,
+    "95": 0.0546,
+    "99": 0.0716,
+    "100": 1.8549
+  }
+}

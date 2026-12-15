@@ -1,0 +1,19 @@
+{
+  "source": "https://data.sf.gov/d/3mea-di5p",
+  "sourceFileSHA256": "83fff9d04c4f35c005ec6577a64d0a2cf7cd393c072a40473a68b2f5d13f1c5d",
+  "buildingStreamSHA256": "485c8439b04300a1d8ba3ff31bb619455bc17271bd1fca7524e45df81d07075b",
+  "addressStreamSHA256": "84729a97faf4cc87ceea7ba6bd3c1e127f94ca735f2b5e69ee605b040cfcd687",
+  "rows": 224282,
+  "uniqueAddressLabels": 224273,
+  "streets": 2066,
+  "buildingSections": 179213,
+  "matchedAddresses": 220976,
+  "addressedSections": 150245,
+  "matches": {
+    "pointOnly": 3306,
+    "inside": 175378,
+    "parcel": 45018,
+    "nearby": 580
+  },
+  "note": "Base addresses from the Enterprise Addressing System. Points in a footprint, same parcel matches and nearby walls can be approximate. For point-only results the map marks the original address point."
+}

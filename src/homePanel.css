@@ -1,0 +1,282 @@
+#house {
+  --panel: #102033ed;
+  position: absolute;
+  right: var(--edge);
+  top: var(--edge);
+  width: min(382px, calc(100vw - 24px));
+  color: #f6fafb;
+  font:
+    600 15px Barlow,
+    sans-serif;
+  text-shadow: none;
+  pointer-events: auto;
+}
+#photo.clean #house {
+  display: none;
+}
+#house .streetViews,
+#house footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+#house .streetViews {
+  background: var(--panel);
+  border: 1px solid #ffffff38;
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #0511214a;
+  padding: 5px;
+  justify-content: space-evenly;
+}
+#house #walkHere {
+  color: #9be6d4;
+}
+#house button {
+  margin: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 10px 12px;
+  background: transparent;
+  border-color: transparent;
+}
+#house :is(button, select):hover {
+  background-color: #314763;
+}
+#house button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+#house .streetViews button[data-look]:not([data-look='0']) {
+  font:
+    600 27px/1 Barlow,
+    sans-serif;
+  padding: 1px 10px 5px;
+}
+#house #editHome,
+#house #applyWall {
+  background: var(--gold);
+  color: var(--night);
+}
+#house #editHome {
+  flex: 1;
+}
+#homeDetails,
+.workspace {
+  background: var(--panel);
+  border: 1px solid #ffffff30;
+  border-radius: 13px;
+  padding: 20px;
+  box-shadow: 0 10px 40px #06152750;
+}
+#homeDetails {
+  width: min(306px, 100%);
+  margin-left: auto;
+  margin-top: 10px;
+  max-height: calc(100dvh - 186px);
+  overflow: auto;
+}
+#house h2 {
+  margin: 3px 0 5px;
+  font: 700 29px/1.06 var(--type);
+}
+#house .byline {
+  color: var(--gold);
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 1.55px;
+}
+#house p {
+  margin: 10px 0 0;
+  color: #c2d1e3;
+  font:
+    500 14px/1.34 Barlow,
+    sans-serif;
+}
+#house p.survey {
+  margin: 0 0 16px;
+}
+#house label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 14px;
+}
+#house select {
+  width: 154px;
+  padding: 8px;
+  border-radius: 6px;
+  font:
+    600 14px Barlow,
+    sans-serif;
+  background: #22354c;
+  color: white;
+  border: 1px solid #ffffff33;
+  color-scheme: dark;
+  cursor: pointer;
+}
+#housePaint {
+  display: flex;
+  gap: 9px;
+  margin: 8px 0 17px;
+}
+#housePaint label {
+  flex: 1;
+  display: block;
+  color: #d3dfec;
+}
+#housePaint input {
+  padding: 0;
+  width: 100%;
+  height: 33px;
+  display: block;
+  border: 0;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+#housePaint ::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+#housePaint ::-webkit-color-swatch {
+  border: 1px solid #ffffff50;
+  border-radius: 6px;
+}
+#house #addWall,
+#house #removeWall {
+  width: 100%;
+  color: #ffe2a2;
+  border: 1px solid #ffd07988;
+  background-color: #ffce5410;
+}
+#house #removeWall {
+  color: white;
+  border-color: #ffffff36;
+  background-color: transparent;
+  margin: 10px 0;
+}
+#house #addWall:hover {
+  background-color: #ffd06927;
+}
+#homeDetails footer {
+  border-top: 1px solid #ffffff23;
+  padding-top: 12px;
+  margin-top: 15px;
+}
+#house #resetHome {
+  padding: 2px 0;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#house output {
+  color: #9de0d0;
+  font-size: 13px;
+}
+#align {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #031121cb;
+  backdrop-filter: blur(7px);
+  z-index: 2;
+}
+#align .workspace {
+  max-width: 96vw;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 22px;
+}
+#align .photoTitle {
+  max-width: min(80vw, 520px);
+  text-align: center;
+}
+#register {
+  position: relative;
+  touch-action: none;
+}
+#register canvas {
+  display: block;
+  max-width: min(84vw, 1100px);
+  max-height: calc(100dvh - 245px);
+  height: auto;
+  width: auto;
+}
+#register svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#register polygon {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+#register path {
+  fill: #030916a3;
+}
+#register.invalid polygon {
+  stroke: #ff655d;
+}
+#house #register .handle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid #112038;
+  background: var(--gold);
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  box-shadow: 0 1px 5px #07152780;
+  padding: 0;
+  touch-action: none;
+  cursor: move;
+}
+#align footer {
+  width: 100%;
+}
+@media (max-height: 560px) {
+  #align .workspace {
+    padding: 10px;
+    gap: 12px;
+  }
+  #align h2 {
+    display: none;
+  }
+  #register canvas {
+    max-height: calc(100dvh - 150px);
+  }
+  #homeDetails {
+    max-height: calc(100dvh - 125px);
+  }
+}
+@media (max-width: 730px) {
+  #photo {
+    padding: 14px;
+    flex-wrap: wrap;
+    align-content: flex-end;
+  }
+  #photo span {
+    font-size: 25px;
+  }
+  #photo button[data-photo] {
+    font-size: 12px;
+    padding: 9px;
+  }
+  #house {
+    top: 12px;
+    right: 12px;
+  }
+  #house .streetViews button {
+    font-size: 12px;
+    padding: 8px 5px;
+  }
+  #house .streetViews button[data-look]:not([data-look='0']) {
+    padding: 0 8px 4px;
+  }
+}

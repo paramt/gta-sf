@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { applyStudioPaint } from './actorVisuals.js'
 import { assets, contact } from './visuals.js'
 
 export const finishes = [
@@ -58,6 +59,7 @@ export function garage(game) {
     car = assets.hero.clone()
     const body = car.getObjectByName('body')
     body.geometry = body.geometry.clone()
+    applyStudioPaint(car)
     repaint = paintKit(body.geometry)
     const sun = new T.DirectionalLight(0xffe2c4, 2.55)
     sun.position.set(3, 6, 4)
@@ -162,6 +164,7 @@ export function garage(game) {
       update('turbo', 'Turbo kit', 3200, 'Faster acceleration and higher top speed')
       update('grip', 'Sport tires', 1800, 'Shorter braking and sharper turns')
       option('Drive Comet GT', '→', !!game.action || !!game.stars, () => {
+        game.disembark()
         if (!game.walking) {
           game.p.mode = 'park'
           game.p.v = 0
