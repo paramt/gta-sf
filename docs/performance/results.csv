@@ -1,0 +1,91 @@
+"Neighborhood","Scene","Camera","Time","Weather","Renderer","Width","Height","Mean FPS","Peak 1s FPS","P95 frame ms","Mean draws","Mean triangles","Frames","Elapsed ms","Displacement m"
+"North Beach","Washington Square","Street","Day","Clear","Before",2098,1238,77.25,87,20.3,415,3493042,232,3003.2,0
+"North Beach","Washington Square","Street","Day","Clear","Max FPS",1249,737,186.65,195,8.6,164,1598489,560,3000.3,0
+"North Beach","Washington Square","Street","Day","Clear","Quality",2098,1238,101.23,104,11.4,243,2698655,304,3003.2,0
+"North Beach","Liguria Bakery","Street","Day","Clear","Before",2098,1238,81.64,87,20.3,384,2592889,245,3000.9,0
+"North Beach","Liguria Bakery","Street","Day","Clear","Max FPS",1249,737,199.81,225,8.2,139,1151495,600,3002.9,0
+"North Beach","Liguria Bakery","Street","Day","Clear","Quality",2098,1238,96.65,104,19.4,216,2070117,290,3000.6,0
+"North Beach","Club Fugazi","Street","Day","Clear","Before",2098,1238,66.55,87,23.5,489,3667554,200,3005.1,0
+"North Beach","Club Fugazi","Street","Day","Clear","Max FPS",1249,737,133.34,163,10.5,204,2216370,401,3007.3,0
+"North Beach","Club Fugazi","Street","Day","Clear","Quality",2098,1238,85.26,107,14.3,282,3171593,256,3002.6,0
+"North Beach","Molinari Delicatessen","Street","Day","Clear","Before",2098,1238,67.5,75,24.4,1103,4180442,203,3007.6,0
+"North Beach","Molinari Delicatessen","Street","Day","Clear","Max FPS",1249,737,162.85,194,10.9,266,2192957,489,3002.7,0
+"North Beach","Molinari Delicatessen","Street","Day","Clear","Quality",2098,1238,84.48,89,15.3,345,3322096,254,3006.5,0
+"North Beach","Columbus at Green","Chase","Sunset","Clear","Before",2098,1238,54.83,64,26.3,672,5159937,220,4012.2,54.95
+"North Beach","Columbus at Green","Chase","Sunset","Clear","Max FPS",1249,737,95.14,122,23.2,262,3006510,381,4004.7,54.64
+"North Beach","Columbus at Green","Chase","Sunset","Clear","Quality",2098,1238,70.98,74,17,361,4455811,284,4001.4,54.56
+"North Beach","Sentinel Building","Street","Sunset","Clear","Before",2098,1238,54.22,70,29.6,1028,4882595,163,3006.4,0
+"North Beach","Sentinel Building","Street","Sunset","Clear","Max FPS",1249,737,136.18,153,11.1,325,2926217,409,3003.4,0
+"North Beach","Sentinel Building","Street","Sunset","Clear","Quality",2098,1238,83.39,88,15.6,407,4140003,251,3009.8,0
+"North Beach","Hôtel Bohème","Street","Sunset","Clear","Before",2098,1238,52.41,69,37.9,509,4012034,158,3014.6,0
+"North Beach","Hôtel Bohème","Street","Sunset","Clear","Max FPS",1249,737,217.9,227,6.2,182,1783837,654,3001.4,0
+"North Beach","Hôtel Bohème","Street","Sunset","Clear","Quality",2098,1238,89.01,92,12.8,264,3235731,268,3010.9,0
+"North Beach","The Stinking Rose","Street","Night","Clear","Before",2098,1238,65.75,75,21.7,455,4084116,198,3011.2,0
+"North Beach","The Stinking Rose","Street","Night","Clear","Max FPS",1249,737,198.14,210,7.3,171,1820447,595,3002.9,0
+"North Beach","The Stinking Rose","Street","Night","Clear","Quality",2098,1238,81.05,88,17.7,253,3265542,244,3010.5,0
+"North Beach","The Saloon","Street","Night","Clear","Before",2098,1238,60.99,68,26.4,518,3983961,183,3000.7,0
+"North Beach","The Saloon","Street","Night","Clear","Max FPS",1249,737,216.88,222,6.7,191,1641392,651,3001.6,0
+"North Beach","The Saloon","Street","Night","Clear","Quality",2098,1238,81.58,87,16.2,283,3123092,245,3003.2,0
+"North Beach","Tosca Cafe","Street","Night","Clear","Before",2098,1238,52.44,60,26.7,527,4820739,158,3013.2,0
+"North Beach","Tosca Cafe","Street","Night","Clear","Max FPS",1249,737,79.56,132,26.9,210,2740562,239,3003.9,0
+"North Beach","Tosca Cafe","Street","Night","Clear","Quality",2098,1238,78.2,84,20.6,280,4019863,236,3017.9,0
+"North Beach","Condor Club","Street","Night","Clear","Before",2098,1238,51.54,64,27.3,467,4472575,155,3007.3,0
+"North Beach","Condor Club","Street","Night","Clear","Max FPS",1249,737,106.92,139,16.1,184,2091485,321,3002.3,0
+"North Beach","Condor Club","Street","Night","Clear","Quality",2098,1238,79.74,85,16.7,268,3485949,240,3009.8,0
+"North Beach","Columbus Avenue","Street","Night","Clear","Before",2098,1238,48.98,53,31.3,633,4822010,148,3021.8,0
+"North Beach","Columbus Avenue","Street","Night","Clear","Max FPS",1249,737,143.45,156,10.8,278,2735894,431,3004.5,0
+"North Beach","Columbus Avenue","Street","Night","Clear","Quality",2098,1238,73.24,77,17.7,362,4189980,220,3003.8,0
+"North Beach","Broadway Marquee","Street","Night","Rain","Before",2098,1238,35.64,43,39.9,800,6338435,107,3002.1,0
+"North Beach","Broadway Marquee","Street","Night","Rain","Max FPS",1249,737,106.53,129,16.9,283,3162673,320,3003.9,0
+"North Beach","Broadway Marquee","Street","Night","Rain","Quality",2098,1238,62.11,73,18.7,432,5382808,187,3010.9,0
+"North Beach","Columbus by the park","Cockpit","Night","Rain","Before",2098,1238,35.47,47,45.5,1136,7795279,142,4003.6,52.1
+"North Beach","Columbus by the park","Cockpit","Night","Rain","Max FPS",1249,737,103.43,120,19.8,409,4024368,414,4002.7,55.46
+"North Beach","Columbus by the park","Cockpit","Night","Rain","Quality",2098,1238,46.41,50,27.2,640,6991390,186,4007.6,56.43
+"North Beach","Approach to Broadway","Chase","Night","Rain","Before",2098,1238,36,39,38.7,878,6657194,144,4000.5,55.44
+"North Beach","Approach to Broadway","Chase","Night","Rain","Max FPS",1249,737,100.39,129,18.2,349,3408768,403,4014.3,54.85
+"North Beach","Approach to Broadway","Chase","Night","Rain","Quality",2098,1238,54.26,57,22.2,567,5979025,218,4017.9,55.49
+"Chinatown","Grant at California","Chase","Day","Clear","Before",2098,1238,58.25,69,27.1,567,4059490,233,4000,54.74
+"Chinatown","Grant at California","Chase","Day","Clear","Max FPS",1249,737,155.59,181,11.6,246,2466300,623,4004,54.79
+"Chinatown","Grant at California","Chase","Day","Clear","Quality",2098,1238,76.8,81,21.8,349,3600157,308,4010.6,54.82
+"Chinatown","Sing Fat Building","Street","Day","Clear","Before",2098,1238,75.21,82,21.9,1193,4170906,226,3004.9,0
+"Chinatown","Sing Fat Building","Street","Day","Clear","Max FPS",1249,737,143.46,158,11.2,311,2737895,431,3004.3,0
+"Chinatown","Sing Fat Building","Street","Day","Clear","Quality",2098,1238,96.53,101,18.9,376,3584667,290,3004.1,0
+"Chinatown","Sing Chong Building","Street","Day","Clear","Before",2098,1238,72.59,86,24.9,561,3835929,218,3003,0
+"Chinatown","Sing Chong Building","Street","Day","Clear","Max FPS",1249,737,136.44,148,11.1,228,2585750,410,3004.9,0
+"Chinatown","Sing Chong Building","Street","Day","Clear","Quality",2098,1238,94.51,97,13.4,293,3415246,284,3005,0
+"Chinatown","Old Saint Mary's Cathedral","Street","Day","Clear","Before",2098,1238,65.87,75,26,583,3891049,198,3005.8,0
+"Chinatown","Old Saint Mary's Cathedral","Street","Day","Clear","Max FPS",1249,737,130.75,185,14,241,2595345,393,3005.7,0
+"Chinatown","Old Saint Mary's Cathedral","Street","Day","Clear","Quality",2098,1238,90.21,93,14.2,305,3436529,271,3004.2,0
+"Chinatown","Portsmouth Square","Street","Day","Clear","Before",2098,1238,74.78,85,22.9,447,3574181,225,3008.8,0
+"Chinatown","Portsmouth Square","Street","Day","Clear","Max FPS",1249,737,182.08,210,9.2,193,1805520,547,3004.1,0
+"Chinatown","Portsmouth Square","Street","Day","Clear","Quality",2098,1238,97.11,100,12.4,268,2760540,292,3006.8,0
+"Chinatown","Stockton Street Market","Street","Day","Clear","Before",2098,1238,75.97,85,20.7,458,2812011,229,3014.4,0
+"Chinatown","Stockton Street Market","Street","Day","Clear","Max FPS",1249,737,136.72,173,13.6,195,1757852,411,3006.2,0
+"Chinatown","Stockton Street Market","Street","Day","Clear","Quality",2098,1238,91.04,93,12.8,257,2381334,274,3009.8,0
+"Chinatown","Waverly Place","Street","Sunset","Clear","Before",2098,1238,70.65,76,22.2,487,3456546,212,3000.6,0
+"Chinatown","Waverly Place","Street","Sunset","Clear","Max FPS",1249,737,144.26,151,10.6,209,1992810,434,3008.5,0
+"Chinatown","Waverly Place","Street","Sunset","Clear","Quality",2098,1238,92.83,95,14.1,272,2756077,279,3005.4,0
+"Chinatown","Eastern Bakery","Street","Sunset","Clear","Before",2098,1238,76.76,84,20.8,505,3396537,231,3009.4,0
+"Chinatown","Eastern Bakery","Street","Sunset","Clear","Max FPS",1249,737,177.95,190,9.1,199,1805418,534,3000.8,0
+"Chinatown","Eastern Bakery","Street","Sunset","Clear","Quality",2098,1238,99.21,103,13.4,269,2680243,298,3003.8,0
+"Chinatown","Ross Alley","Street","Sunset","Clear","Before",2098,1238,84.13,96,19.6,497,2847582,253,3007.4,0
+"Chinatown","Ross Alley","Street","Sunset","Clear","Max FPS",1249,737,205.18,236,7.8,187,1606539,616,3002.3,0
+"Chinatown","Ross Alley","Street","Sunset","Clear","Quality",2098,1238,97.17,104,16.7,258,2333784,292,3005.1,0
+"Chinatown","Golden Gate Fortune Cookie Factory","Street","Night","Clear","Before",2098,1238,73.3,84,21.3,631,3162769,220,3001.2,0
+"Chinatown","Golden Gate Fortune Cookie Factory","Street","Night","Clear","Max FPS",1249,737,211,219,8.1,225,1937297,633,3000,0
+"Chinatown","Golden Gate Fortune Cookie Factory","Street","Night","Clear","Quality",2098,1238,97.81,126,18.7,292,2646728,294,3005.8,0
+"Chinatown","Buddha Lounge","Street","Night","Clear","Before",2098,1238,80.77,89,21,643,3392719,243,3008.4,0
+"Chinatown","Buddha Lounge","Street","Night","Clear","Max FPS",1249,737,176.13,183,8.6,224,2089480,529,3003.4,0
+"Chinatown","Buddha Lounge","Street","Night","Clear","Quality",2098,1238,92.95,98,13.4,297,2959124,279,3001.7,0
+"Chinatown","Dragon Gate","Street","Night","Rain","Before",2098,1238,56.96,61,26.3,574,4284394,171,3002,0
+"Chinatown","Dragon Gate","Street","Night","Rain","Max FPS",1249,737,117.15,151,16.8,245,2531628,352,3004.8,0
+"Chinatown","Dragon Gate","Street","Night","Rain","Quality",2098,1238,63.16,67,26,364,3945504,190,3008,0
+"Chinatown","Grant Avenue lanterns","Street","Night","Rain","Before",2098,1238,56.64,61,27,609,4669033,170,3001.6,0
+"Chinatown","Grant Avenue lanterns","Street","Night","Rain","Max FPS",1249,737,118.36,138,15.8,227,2315089,356,3007.7,0
+"Chinatown","Grant Avenue lanterns","Street","Night","Rain","Quality",2098,1238,66.61,70,24.7,349,3836094,200,3002.4,0
+"Chinatown","Grant at Clay","Cockpit","Night","Rain","Before",2098,1238,52.16,58,33.1,894,5515987,210,4026,55.75
+"Chinatown","Grant at Clay","Cockpit","Night","Rain","Max FPS",1249,737,104.14,122,16.6,295,2801740,417,4004.4,53.8
+"Chinatown","Grant at Clay","Cockpit","Night","Rain","Quality",2098,1238,59.21,68,25.7,464,4674019,237,4002.4,55.44
+"Chinatown","Grant toward Jackson","Chase","Night","Rain","Before",2098,1238,58.13,67,22.7,646,4348426,233,4008.4,54.06
+"Chinatown","Grant toward Jackson","Chase","Night","Rain","Max FPS",1249,737,157.19,170,12,242,2100481,629,4001.4,55.01
+"Chinatown","Grant toward Jackson","Chase","Night","Rain","Quality",2098,1238,63.59,67,17.9,421,3876430,255,4010.1,55.17

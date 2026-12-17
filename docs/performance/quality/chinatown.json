@@ -1,0 +1,554 @@
+{
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+  "chrome": "159.0.8154.59",
+  "viewport": {
+    "width": 1440,
+    "height": 850
+  },
+  "deviceScaleFactor": 2,
+  "seed": 124,
+  "mode": "quality",
+  "district": "chinatown",
+  "samples": [
+    {
+      "id": "california",
+      "name": "Grant at California",
+      "hour": 0,
+      "wet": false,
+      "speed": 7.9,
+      "dashboard": false,
+      "car": [
+        3013,
+        -2973,
+        0.16,
+        "Grant Ave"
+      ],
+      "frames": 308,
+      "ms": 4010.6,
+      "fps": 76.8,
+      "peak": 81,
+      "p95": 21.8,
+      "draws": 349,
+      "triangles": 3600157,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 54.82
+    },
+    {
+      "id": "sing-fat",
+      "name": "Sing Fat Building",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        3001,
+        33,
+        -3059,
+        2995,
+        41,
+        -3035,
+        66
+      ],
+      "car": [
+        3015,
+        -2964,
+        0.16,
+        "Grant Ave"
+      ],
+      "foot": [
+        3005.6,
+        -3057.6,
+        2.52,
+        0.28
+      ],
+      "frames": 290,
+      "ms": 3004.1,
+      "fps": 96.53,
+      "peak": 101,
+      "p95": 18.9,
+      "draws": 376,
+      "triangles": 3584667,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "sing-chong",
+      "name": "Sing Chong Building",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        3007.2,
+        33.6,
+        -3026.5,
+        2990,
+        44,
+        -3062,
+        49
+      ],
+      "car": [
+        3007,
+        -3017,
+        0.16,
+        "Grant Ave"
+      ],
+      "foot": [
+        3009.6,
+        -3038,
+        0.74,
+        0.29
+      ],
+      "frames": 284,
+      "ms": 3005,
+      "fps": 94.51,
+      "peak": 97,
+      "p95": 13.4,
+      "draws": 293,
+      "triangles": 3415246,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "cathedral",
+      "name": "Old Saint Mary's Cathedral",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        3012,
+        29.62,
+        -3047,
+        3019,
+        41.32,
+        -3075,
+        71
+      ],
+      "car": [
+        3018,
+        -3050,
+        1.72,
+        "California St"
+      ],
+      "foot": [
+        3012,
+        -3057,
+        -0.35,
+        0.32
+      ],
+      "frames": 271,
+      "ms": 3004.2,
+      "fps": 90.21,
+      "peak": 93,
+      "p95": 14.2,
+      "draws": 305,
+      "triangles": 3436529,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "portsmouth",
+      "name": "Portsmouth Square",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        3042.6,
+        19.56,
+        -3291.2,
+        3041.7,
+        21.8,
+        -3306,
+        48
+      ],
+      "car": [
+        3044,
+        -3259,
+        -1.42,
+        "Clay St"
+      ],
+      "foot": [
+        3042.6,
+        -3291.2,
+        0.12,
+        0.048
+      ],
+      "frames": 292,
+      "ms": 3006.8,
+      "fps": 97.11,
+      "peak": 100,
+      "p95": 12.4,
+      "draws": 268,
+      "triangles": 2760540,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "stockton",
+      "name": "Stockton Street Market",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        2811.5,
+        36.5,
+        -3330,
+        2796.6,
+        35.2,
+        -3427,
+        51
+      ],
+      "car": [
+        2816,
+        -3303,
+        0.16,
+        "Stockton St"
+      ],
+      "foot": [
+        2803,
+        -3332.4,
+        -0.1,
+        0.075
+      ],
+      "frames": 274,
+      "ms": 3009.8,
+      "fps": 91.04,
+      "peak": 93,
+      "p95": 12.8,
+      "draws": 257,
+      "triangles": 2381334,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "waverly",
+      "name": "Waverly Place",
+      "hour": 1,
+      "wet": false,
+      "pose": [
+        2936.8,
+        31.6,
+        -3157,
+        2923,
+        34,
+        -3241,
+        52
+      ],
+      "car": [
+        2910,
+        -3139,
+        -1.42,
+        "Sacramento St"
+      ],
+      "foot": [
+        2932.35,
+        -3157.8,
+        -0.14,
+        0.091
+      ],
+      "frames": 279,
+      "ms": 3005.4,
+      "fps": 92.83,
+      "peak": 95,
+      "p95": 14.1,
+      "draws": 272,
+      "triangles": 2756077,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "eastern",
+      "name": "Eastern Bakery",
+      "hour": 1,
+      "wet": false,
+      "pose": [
+        2980,
+        26.15,
+        -3191,
+        2983.4,
+        25.9,
+        -3194.8,
+        52
+      ],
+      "car": [
+        2981,
+        -3170,
+        0.16,
+        "Grant Ave"
+      ],
+      "foot": [
+        2982.69,
+        -3191.3,
+        -0.168,
+        -0.11
+      ],
+      "frames": 298,
+      "ms": 3003.8,
+      "fps": 99.21,
+      "peak": 103,
+      "p95": 13.4,
+      "draws": 269,
+      "triangles": 2680243,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "ross",
+      "name": "Ross Alley",
+      "hour": 1,
+      "wet": false,
+      "pose": [
+        2881,
+        30.4,
+        -3345,
+        2868,
+        28.4,
+        -3426,
+        58
+      ],
+      "car": [
+        2898,
+        -3337,
+        -1.42,
+        "Washington St"
+      ],
+      "foot": [
+        2881,
+        -3345,
+        0.155,
+        0.045
+      ],
+      "frames": 292,
+      "ms": 3005.1,
+      "fps": 97.17,
+      "peak": 104,
+      "p95": 16.7,
+      "draws": 258,
+      "triangles": 2333784,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "cookie",
+      "name": "Golden Gate Fortune Cookie Factory",
+      "hour": 2,
+      "wet": false,
+      "pose": [
+        2876.45,
+        29.4,
+        -3389.6,
+        2872.35,
+        29.6,
+        -3397,
+        66
+      ],
+      "car": [
+        2878,
+        -3432,
+        -1.42,
+        "Jackson St"
+      ],
+      "foot": [
+        2875.72,
+        -3389.3,
+        0.38,
+        0.034
+      ],
+      "frames": 294,
+      "ms": 3005.8,
+      "fps": 97.81,
+      "peak": 126,
+      "p95": 18.7,
+      "draws": 292,
+      "triangles": 2646728,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "buddha",
+      "name": "Buddha Lounge",
+      "hour": 2,
+      "wet": false,
+      "pose": [
+        2953.3,
+        24.6,
+        -3349.5,
+        2946.1,
+        26.6,
+        -3357.3,
+        60
+      ],
+      "car": [
+        2958,
+        -3321,
+        0.16,
+        "Grant Ave"
+      ],
+      "foot": [
+        2958.1,
+        -3353.15,
+        1.24,
+        0.161
+      ],
+      "frames": 279,
+      "ms": 3001.7,
+      "fps": 92.95,
+      "peak": 98,
+      "p95": 13.4,
+      "draws": 297,
+      "triangles": 2959124,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "dragon",
+      "name": "Dragon Gate",
+      "hour": 2,
+      "wet": true,
+      "pose": [
+        3035.74,
+        25.28,
+        -2836.93,
+        3033,
+        28.87,
+        -2852.09,
+        49
+      ],
+      "car": [
+        3038,
+        -2801,
+        0.16,
+        "Grant Ave"
+      ],
+      "foot": [
+        3028.6,
+        -2847.3,
+        -0.28,
+        0.21
+      ],
+      "frames": 190,
+      "ms": 3008,
+      "fps": 63.16,
+      "peak": 67,
+      "p95": 26,
+      "draws": 364,
+      "triangles": 3945504,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "lanterns",
+      "name": "Grant Avenue lanterns",
+      "hour": 2,
+      "wet": true,
+      "pose": [
+        2966.7,
+        26.25,
+        -3262,
+        2954,
+        29.1,
+        -3341,
+        57
+      ],
+      "car": [
+        2983,
+        -3159,
+        0.16,
+        "Grant Ave"
+      ],
+      "frames": 200,
+      "ms": 3002.4,
+      "fps": 66.61,
+      "peak": 70,
+      "p95": 24.7,
+      "draws": 349,
+      "triangles": 3836094,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "clay",
+      "name": "Grant at Clay",
+      "hour": 2,
+      "wet": true,
+      "speed": 9.1,
+      "dashboard": true,
+      "car": [
+        2965,
+        -3265,
+        0.16,
+        "Grant Ave"
+      ],
+      "frames": 237,
+      "ms": 4002.4,
+      "fps": 59.21,
+      "peak": 68,
+      "p95": 25.7,
+      "draws": 464,
+      "triangles": 4674019,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 55.44
+    },
+    {
+      "id": "jackson",
+      "name": "Grant toward Jackson",
+      "hour": 2,
+      "wet": true,
+      "speed": 8.5,
+      "dashboard": false,
+      "car": [
+        2951,
+        -3362,
+        0.16,
+        "Grant Ave"
+      ],
+      "frames": 255,
+      "ms": 4010.1,
+      "fps": 63.59,
+      "peak": 67,
+      "p95": 17.9,
+      "draws": 421,
+      "triangles": 3876430,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 55.17
+    }
+  ]
+}

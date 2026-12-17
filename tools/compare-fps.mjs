@@ -104,7 +104,9 @@ async function prepare({ mode, stills }) {
     for (let i = 0; i < 5; i++) step(1000 / 60)
     if (stills) {
       if (s.speed) g.p.v = s.speed
-      for (let i = 0; i < 30; i++) {
+      // Let the vehicle crossing the lens on California Street clear the view.
+      const framesToCapture = s.id === 'cathedral' ? 90 : 30
+      for (let i = 0; i < framesToCapture; i++) {
         keys.up = !!s.speed && g.p.v < 14
         step(1000 / 30)
       }
