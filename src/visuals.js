@@ -28,7 +28,7 @@ export const assets = {}
 
 export async function preload(progress) {
   const list =
-    'landscape hero architecture landmarks icons fronts housefronts thresholds planting sedan van taxi compact ipace ojai police player ped1 ped2 ped3 ped4 ped5 ped6 ped7 ped8 signals bus streetcar cyclist interiors foliage cockpit vehicles-low waymo-low player-low ped1-low ped2-low ped3-low ped4-low ped5-low ped6-low ped7-low ped8-low cyclist-low'.split(
+    'landscape hero architecture landmarks icons fronts housefronts thresholds planting sedan van compact ipace ojai player ped1 ped2 ped3 ped4 ped5 ped6 ped7 ped8 signals bus streetcar cyclist interiors foliage cockpit vehicles-low waymo-low player-low ped1-low ped2-low ped3-low ped4-low ped5-low ped6-low ped7-low ped8-low cyclist-low'.split(
       ' ',
     )
   list.push('northchurch', 'northpark', 'northsentinel', 'northtrim')

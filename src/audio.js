@@ -33,7 +33,7 @@ export class AudioBus {
     this.spectrum = new Uint8Array(this.meter.frequencyBinCount)
     c.createMediaElementSource(this.radio).connect(this.meter).connect(this.master)
     this.bank = []
-    for (const type of ['triangle', 'sawtooth', 'sine', 'sine', 'sine']) {
+    for (const type of ['triangle', 'sawtooth', 'sine', 'sine']) {
       const o = c.createOscillator(),
         g = c.createGain()
       o.type = type
@@ -228,10 +228,8 @@ export class AudioBus {
     sound(0, hz, motor)
     sound(1, hz * 2.01, motor * 0.22)
     sound(2, 389, keys.horn && !g.walking && !g.ride ? 0.29 : 0)
-    sound(3, 659 + 200 * Math.sin(g.t * 6), g.stars ? 0.054 * clampGain(g.chase.nearest) : 0)
-    sound(4, 810 + Math.sin(g.t * 39) * 80, p.skid ? 0.038 : 0)
+    sound(3, 810 + Math.sin(g.t * 39) * 80, p.skid ? 0.038 : 0)
     this.noise.gain.setTargetAtTime(p.skid ? 0.25 : 0.0018 * speed, t, 0.04)
     this.syncRadio(g)
   }
 }
-const clampGain = (d) => Math.max(0, Math.min(1, 1 - (d || 0) / 130))

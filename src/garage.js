@@ -163,7 +163,7 @@ export function garage(game) {
         )
       update('turbo', 'Turbo kit', 3200, 'Faster acceleration and higher top speed')
       update('grip', 'Sport tires', 1800, 'Shorter braking and sharper turns')
-      option('Drive Comet GT', '→', !!game.action || !!game.stars, () => {
+      option('Drive Comet GT', '→', !!game.action, () => {
         game.disembark()
         if (!game.walking) {
           game.p.mode = 'park'

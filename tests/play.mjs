@@ -50,17 +50,26 @@ try {
   await start(server.resolvedUrls.local[0])
   const startup = await page.evaluate(async () => {
     const { g } = window.bayline
+    const { searchAddresses } = await import('/src/addresses.js')
+    const { dist, nearest } = await import('/src/city.js')
+    const [address] = searchAddresses('800 Indiana St', g.p)
     const t = performance.now()
     for (let i = 0; i < 36; i++) await new Promise(requestAnimationFrame)
     return {
       fps: Math.round(36000 / (performance.now() - t)),
       cars: g.actors.cars.filter((c) => c.active).length,
-      cableCars: g.actors.cars.filter((c) => c.active && c.model === 'streetcar').length,
+      street: nearest(g.p.x, g.p.z).road.name,
+      fromAddress: dist(g.p, address.location),
+      removedCars: g.actors.cars.filter((c) => ['taxi', 'police'].includes(c.model)).length,
       people: g.actors.crowd.filter((c) => c.active).length,
     }
   })
   console.log('Initial scene at 1280 × 800', startup)
-  assert.ok(startup.cars > 10 && startup.cableCars && startup.people > 5)
+  assert.ok(startup.cars > 10 && startup.people > 5)
+  assert.equal(startup.street, 'Indiana St')
+  assert.ok(startup.fromAddress < 3)
+  assert.equal(startup.removedCars, 0)
+  assert.equal(await page.locator('#stars, #chase').count(), 0)
   const player = page.locator('#bayfm')
   const paused = () => wait(() => document.getElementById('bayfm').paused)
   const playing = () =>
@@ -126,8 +135,10 @@ try {
   await key('t')
   await paused()
   console.log('Bay FM random start, live re-entry, segment controls, mute, pause and photo mode passed.')
-  await key('e')
+  await key('m')
+  await click('#jobs button:has-text("Golden Gate Run")')
   await wait(() => window.bayline.g.action)
+  await wait(() => window.bayline.g.actors.cars.some((c) => c.active && c.model === 'streetcar'))
   await page.keyboard.down('w')
   await wait(() => window.bayline.g.p.v > 15)
   await page.keyboard.up('w')
@@ -194,7 +205,6 @@ try {
   const jobs = await page.evaluate(async () => {
     const { g, keys } = window.bayline
     const { missions, tapes } = await import('/src/routes.js')
-    const { nearest, spots } = await import('/src/city.js')
     const { reset } = await import('/src/dynamics.js')
     const tick = () => g.tick(1 / 90, keys)
     for (const m of missions) {
@@ -210,52 +220,20 @@ try {
         tick()
         if (g.stage !== i + 1) throw Error(m.name + ' gate ' + i)
       }
-      if (m.type === 'Escape' && g.stars) {
-        if (!g.actors.patrol.length) throw Error('Missing patrol')
-        // This is a progression test. Advance along the finish street's
-        // tangent to exercise pursuit, reinforcements and the evasion timer.
-        const end = m.path.at(-1),
-          { road } = nearest(end.x, end.z)
-        const { dx, dz } = road
-        for (let n = 0; g.action && n < 2000; n++) {
-          reset(g.p, end.x + n * 0.612 * dx, end.z + n * 0.612 * dz, Math.atan2(-dx, -dz))
-          tick()
-        }
-      }
+      if (g.action) throw Error(m.name + ' did not finish at its final checkpoint')
       if (!g.profile.best[m.name] || g.profile.cash < before + m.pay)
         throw Error('No payout for ' + m.name + ' / ' + g.message)
     }
     if (g.walking) g.interact()
-    const taxi = g.actors.cars.find((c) => c.active && c.model === 'taxi' && c.mode === 'park')
-    if (!taxi) throw Error('No local parked taxi')
-    g.interact()
-    reset(g.p, taxi.x + 2, taxi.z, 0)
-    g.interact()
-    tick()
-    if (g.nearby?.type !== 'Taxi fare') throw Error('Missing taxi fare')
-    const fare = g.nearby,
-      balance = g.profile.cash
-    g.start(fare)
-    reset(g.p, g.target.x, g.target.z, 0)
-    tick()
-    if (g.action || g.profile.cash < balance + fare.pay) throw Error('Taxi fare completion failed')
     for (const { x, z } of tapes) {
       reset(g.p, x, z, 0)
       tick()
     }
     if (new Set(g.profile.found).size !== tapes.length) throw Error('Unreachable tape')
-    g.travel(spots[0])
-    g.wanted(1)
-    const before = g.profile.cash
-    for (let i = 0; i < 1500 && g.stars; i++) tick()
-    if (g.stars || g.profile.cash !== before - 250) throw Error('Police arrest failed')
     return Object.keys(g.profile.best)
   })
   assert.equal(jobs.length, 8)
-  console.log(
-    'Checkpoint simulation with live traffic, taxi, collectibles, police evasion and arrest passed.',
-    jobs,
-  )
+  console.log('Checkpoint simulation with live traffic and collectibles passed.', jobs)
   if (standaloneIsCurrent()) {
     await page.context().setOffline(true)
     await page.addInitScript(() => {

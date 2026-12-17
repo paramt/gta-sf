@@ -353,12 +353,6 @@ export function makeCar(scene, model, x, z, yaw, id = 0) {
     obj.add(caster)
   }
   const wheels = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].map((k) => grab(obj, k))
-  const red = grab(obj, 'lightRed'),
-    blue = grab(obj, 'lightBlue')
-  if (red) {
-    red.material = red.material.clone()
-    blue.material = blue.material.clone()
-  }
   const lens = lenses[model] || lenses.sedan
   const halfLength = lens[0],
     transit = model === 'bus' || model === 'streetcar'
@@ -373,8 +367,6 @@ export function makeCar(scene, model, x, z, yaw, id = 0) {
     driver,
     glazing: grab(obj, 'glazing'),
     shadow,
-    red,
-    blue,
     brakeLamp: grab(obj, 'brake'),
     mode: 'park',
     halfLength,
@@ -390,8 +382,8 @@ export function makeCar(scene, model, x, z, yaw, id = 0) {
   reset(car, x, z, yaw)
   return car
 }
-export function drawCar(c, dt, t) {
-  const { obj, wheels, red, blue, brakeLamp, body } = c
+export function drawCar(c, dt) {
+  const { obj, wheels, brakeLamp, body } = c
   obj.position.set(c.x, c.y + 0.009, c.z)
   obj.rotation.set(c.pitch, c.yaw, c.roll, 'YXZ')
   for (let i = 0; i < 4; i++) {
@@ -411,13 +403,6 @@ export function drawCar(c, dt, t) {
     heroLamps.value.set(c.mode === 'park' ? 0 : 1, c.brake ? 1 : 0, c.v < -0.25 ? 1 : 0)
   }
   c.shadow.position.y = 0.034 - c.air
-  if (red) {
-    const on = c.mode === 'police' || c.siren
-    const phase = Math.sin(t * 20)
-    red.material.emissive.setHex(on && phase > 0 ? 0xff1319 : 0x200000)
-    blue.material.emissive.setHex(on && phase < 0 ? 0x136eff : 0x000032)
-    red.material.emissiveIntensity = blue.material.emissiveIntensity = on ? 2 : 0
-  }
 }
 export function person(scene, type) {
   const obj = assets[type].clone(),
@@ -749,7 +734,7 @@ function lightSprites(scene) {
     color.setHex(rgb).multiplyScalar(strength)
     light.setXYZW(n++, color.r, color.g, color.b, size)
   }
-  function emit(c, t) {
+  function emit(c) {
     if (c.mode === 'park' && !(c.custom && c.bass)) return
     const [front, x, y, rear, rx, ry] = c.lens
     const warm = Math.max(lighting.value * 0.55, wetness.value * 0.52)
@@ -775,10 +760,6 @@ function lightSprites(scene) {
           )
       } else
         lamp(c.obj, sign * rx, ry, rear + 0.045, 0xff3120, c.brake ? 1.6 : warm * 0.69, c.brake ? 1.56 : 1.04)
-    }
-    if (c.red && (c.mode === 'police' || c.siren)) {
-      const red = Math.sin(t * 20) > 0
-      lamp(c.obj, red ? -0.41 : 0.41, 1.711, 0.155, red ? 0xff142a : 0x237dff, 2.18, 3.32)
     }
   }
   function finish() {
@@ -832,12 +813,12 @@ export function actorRenderer(scene) {
     scene.add(lamp, lamp.target)
     return lamp
   })
-  function draw(g, dt, t, cars, crowd, patrol, eye) {
+  function draw(g, dt, t, cars, crowd, eye) {
     // Photo mode normally stops the world clock. A moving camera can still
     // follow live traffic when the simulation is stepped for a recording.
     const still = g.photo && t === vehicleTime.value
     vehicleTime.value = t
-    movingLights(g, cars, patrol)
+    movingLights(g, cars)
     lighting.value = damping(lighting.value, Number(g.profile.night) || 0, 4, dt)
     if (still) dt = 0
     const inCab = g.cockpit && (!g.photo || g.lens.distance < 2.8)
@@ -846,13 +827,13 @@ export function actorRenderer(scene) {
     for (const c of cars) {
       const d2 = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2
       const visible = c.active !== false && d2 < 245 * 245 && !(inCab && c === g.p)
-      if (visible || (inCab && c === g.p)) drawCar(c, dt, t)
+      if (visible || (inCab && c === g.p)) drawCar(c, dt)
       if (c.parts) {
         if (visible && c.model === 'sedan' && (c.lowrider || c.stereo || c.custom))
           traffic.hydraulics.pose(
             c,
             t,
-            !g.stars && c !== g.car && rush(c, g.profile.night),
+            c !== g.car && rush(c, g.profile.night),
             d2,
             g.sound.nightlife,
           )
@@ -864,14 +845,9 @@ export function actorRenderer(scene) {
         if (visible) c.obj.updateMatrixWorld(true)
       }
       if (inCab && c === g.p) c.obj.updateMatrixWorld(true)
-      if (visible) glow.emit(c, t)
+      if (visible) glow.emit(c)
     }
     traffic.hydraulics.finish()
-    for (const c of patrol) {
-      drawCar(c, dt, t)
-      c.obj.updateMatrixWorld(true)
-      glow.emit(c, t)
-    }
     glow.finish()
     rain.mesh.count = 0
     const goingOut = g.city.nightlife.walkers

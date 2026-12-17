@@ -38,7 +38,7 @@ Press **P → Explore North Beach** to visit seven stops. Use **[** and **]** to
 
 ## A first drive
 
-You start above the bay on Hyde Street. Press **E** to take the Golden Gate Run, or head downhill on your own. The car drives on the right. Slow down for the turn onto Bay Street. Use **R** to recover after a bad landing.
+You start at **800 Indiana St** in Dogpatch, facing south toward 22nd Street. Press **M** and select **Golden Gate Run** under **Jobs** to start the downhill drive from Hyde Street. Use **R** to recover after a bad landing.
 
 For a different view, open **M**, choose **Travel**, and pick **Golden Gate**. Press **C** three times for the driver’s seat. Use **Esc** to change the light to sunset. The mirror shows the road behind you. Rain turns on the wipers.
 
@@ -46,7 +46,7 @@ For a different view, open **M**, choose **Travel**, and pick **Golden Gate**. P
 
 ## Ride in a Waymo
 
-Both the Jaguar I-PACE and Ojai are passenger-only. At the Russian Hill start, press **F** to leave your car and walk about 30 meters downhill on the left side of Hyde Street. Look for the white Ojai with a roof sensor.
+Both the Jaguar I-PACE and Ojai are passenger-only. Choose **M → Travel → Russian Hill**, press **F** to leave your car and walk about 30 meters downhill on the left side of Hyde Street. Look for the white Ojai with a roof sensor.
 
 Press **E** or **F** beside a parked or passing Waymo in free roam. Enter an address such as **710 Steiner Street**, search for a landmark or intersection, or choose your current GPS pin. Select the result, review the route and estimated time, then choose **Start ride**. For a quick trip from that first Ojai, try **Hyde & Lombard**.
 
@@ -119,7 +119,7 @@ Open **M → Venues**, select a destination, then press **E** at the door. You c
 | Space | Handbrake or jump |
 | Shift | Sprint on foot |
 | F | Get in or out of a car, request or end a Waymo ride, disembark or leave a building |
-| E | Request a Waymo or change destinations, take a job or taxi fare, board transit, enter a venue or interact |
+| E | Request a Waymo or change destinations, take a job, board transit, enter a venue or interact |
 | C | Cycle chase, wide, close and driver cameras. On foot, switch between follow and first person |
 | Drag / Q | Look around / look behind |
 | M / X | Map and destinations / clear GPS |
@@ -141,10 +141,9 @@ In photo mode, the world freezes. Use WASD to fly, Space and Q to climb or desce
 
 ## Jobs and progression
 
-- **Golden Gate Run**, **Twin Peaks Circuit**, **Pier Pressure** and **Sunset Sprint** are timed drives. Follow the checkpoints and use the radar to anticipate turns.
+- **Golden Gate Run**, **Pacific Getaway**, **Broadway Breakout**, **Twin Peaks Circuit**, **Pier Pressure** and **Sunset Sprint** are timed drives. Follow the checkpoints and use the radar to anticipate turns.
 - **Cable Car Courier** and **Mission Vinyl** involve getting out of the car at both ends of the delivery.
-- **Pacific Getaway** and **Broadway Breakout** require finishing the route and evading the patrol.
-- A yellow taxi unlocks extra fares. Collect 12 mixtapes for cash and a special paint finish. The mini-games keep personal bests.
+- Collect 12 mixtapes for cash and a special paint finish. The mini-games keep personal bests.
 
 Cash, purchases, collectibles, mini-game records, art, settings and job times save in browser storage when available. The local file and local web server can have separate saves. The real-scale version imports your earlier purchases, cash and collectibles into a new save slot. Previous race times remain with the original courses. Reloading starts a fresh drive.
 
@@ -201,7 +200,7 @@ Use a current Node.js release, npm, and a WebGL 2 browser. Models and compiled c
 | `node tools/check-homes.mjs` | Verify Bayline-Streets.html with the network disabled and capture screenshots under /tmp/bay-streets |
 | `node tools/check-waymos.mjs` | Check fleet mix, book both Waymos, change stops and speed, verify drop-offs, and capture views in /tmp/bay-waymos |
 | `npm test` | Check survey coverage, roof triangulation, landmarks, bridges, routes, collisions, venues and search |
-| `npm run test:browser` | Playwright with installed Chrome. Tests controls, Bay FM playback, progress, venue entry, job checkpoints, traffic and four continuous time trials |
+| `npm run test:browser` | Playwright with installed Chrome. Tests controls, Bay FM playback, progress, venue entry, job checkpoints, traffic and six continuous time trials |
 | `node tools/tour.mjs` | Test 3D building previews, transit, first person, search, aerial photography and GPS |
 | `node tools/previews.mjs` | Capture the game and save a focused photo with networking disabled |
 | `node tools/skyline.mjs skyline steiner` | Capture the live city with repeatable camera positions in /tmp/bay-images |

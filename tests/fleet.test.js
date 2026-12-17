@@ -6,11 +6,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { groupSizes, nearestRide, trafficModel } from '../src/fleet.js'
 
 test('Waymos make up a fifth of both civilian pools, split between the two generations', () => {
-  const pick = (list) => list[0]
+  const pick = (list) => {
+    assert.ok(list.every((m) => ['sedan', 'compact', 'van'].includes(m)))
+    return list[0]
+  }
   let total = 0
   for (const group of ['moving', 'park']) {
     const models = Array.from({ length: groupSizes[group] }, (_, i) => trafficModel(group, i, pick))
-    assert.equal(models[0], 'taxi')
+    assert.equal(models[0], 'sedan')
     const count = (model) => models.filter((m) => m === model).length
     assert.ok(Math.abs(count('ipace') - count('ojai')) <= 1)
     const waymos = count('ipace') + count('ojai')

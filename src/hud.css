@@ -169,22 +169,6 @@ h1 {
   top: var(--edge);
   text-align: right;
 }
-#stars {
-  display: flex;
-  gap: 4px;
-  justify-content: flex-end;
-}
-#stars svg {
-  width: clamp(19px, 1.58vw, 29px);
-  fill: #25273d69;
-  stroke: #fffef6;
-  stroke-linejoin: round;
-  stroke-width: 1.9;
-}
-#stars svg.lit {
-  fill: var(--gold);
-  stroke: var(--gold);
-}
 #cash {
   font: italic 700 clamp(31px, 2.5vw, 46px)/1.12 var(--type);
   margin-top: 5px;
@@ -193,12 +177,6 @@ h1 {
 #cash span {
   color: #87ffbe;
   margin-right: 3px;
-}
-#chase {
-  margin-top: 9px;
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
 }
 #radar {
   width: clamp(154px, min(15.2vw, 23vh), 255px);
@@ -956,8 +934,6 @@ h2 {
   color: #fff;
   background: var(--night);
 }
-.indoors #stars,
-.indoors #chase,
 .focused #tips,
 .focused .location,
 .focused .account {

@@ -743,10 +743,8 @@ def traffic(kind):
     b=Part('body')
     van=kind=='van'
     hatch=kind=='compact'
-    police=kind=='police'
-    taxi=kind=='taxi'
-    paint={'compact':'ffcf85','van':'30a79b','sedan':'68aec1','police':'172033','taxi':'ffb91e'}[kind]
-    roof=WHITE if van or police else paint
+    paint={'compact':'ffcf85','van':'30a79b','sedan':'68aec1'}[kind]
+    roof=WHITE if van else paint
     if van:
         w,length,h,r=1.04,2.365,1.196,.37
         cabinBase=(-2.361,2.143,.97,h)
@@ -768,42 +766,10 @@ def traffic(kind):
         pillars=[(-.298,-.298)]
         stations=[(-length,w-.01,h-.02),(-2.11,w,h),(1.513,w,h),(length,w-.018,h-.03)]
         axles=(-1.52,1.502)
-    chassis(b,paint,stations,axles,r,.249,w-.124,rim=DARK if police else CHROME)
+    chassis(b,paint,stations,axles,r,.249,w-.124,rim=CHROME)
     cabin(b,roof,cabinBase,cabinRoof,pillars=pillars,trim=RUBBER if hatch or van else CHROME)
-    if police:
-        b.box(DARK,(0,-.144,1.552),(1.418,.265,.069))
-        b.box(CHROME,(0,-.144,1.648),(.313,.252,.143))
-        for side,name,c in ((-1,'lightRed','ff162f'),(1,'lightBlue','136bff')):
-            l=Part(name,center=(side*.411,-.144,1.654),finish=name)
-            l.box(c,l.center,(.551,.233,.145),.029)
-        b.box(DARK,(0,length+.085,.644),(.779,.083,.101))
-        for side in SIDES:
-            b.box(DARK,(side*.355,length+.106,.535),(.09,.146,.633))
-    if taxi:
-        b.box(RUBBER,(0,-.183,1.552),(.699,.253,.062))
-        b.box(CREAM,(0,-.183,1.674),(.661,.209,.19),.022)
-        for flip in SIDES:
-            y=-.183+flip*.107
-            for x1,x2,z1,z2 in [(-.205,-.182,1.627,1.725),(-.244,-.143,1.705,1.725),(-.111,-.091,1.627,1.725),
-                                  (-.092,-.042,1.705,1.725),(-.092,-.042,1.666,1.682),(-.043,-.022,1.627,1.725),(.18,.205,1.627,1.725)]:
-                b.add(DARK,[(-x*flip,y,z) for x,z in ((x1,z1),(x1,z2),(x2,z2),(x2,z1))],flip*Y)
-            for s in SIDES:
-                b.beam(DARK,(-(.075+.035*s)*flip,y,1.717),(-(.075-.035*s)*flip,y,1.634),.022)
     for side in SIDES:
         # belt, mirrors, door cut lines and handles
-        if police:
-            b.add(WHITE,[(side*(w-.026),-.982,.286),(side*(w-.026),.988,.286),
-                    (side*(w+.003),.988,h-.124),(side*(w+.003),-.982,h-.124)],side*X)
-            star=[]
-            for i in range(14):
-                d=.17 if i%2==0 else .088
-                star.append((side*(w+.011),.391+d*sin(tau*i/14),.589+d*cos(tau*i/14)))
-            b.add(GOLD,star,side*X)
-        if taxi:
-            for i in range(20):
-                y=(i-10)*.106
-                z=.663+(.069 if i%2 else 0)
-                b.add(DARK,[(side*(w+.004),y+j,z+k) for j,k in [(0,0),(.109,0),(.109,.069),(0,.069)]],side*X)
         if van:
             for color,z,d in ((GOLD,.914,.13),('f36436',.812,.071)):
                 b.add(color,[(side*(w+.004),y,t) for y,t in [(-length,z),(2.14,z),(2.14,z+d),(-length,z+d)]],side*X)
@@ -857,9 +823,9 @@ def traffic(kind):
     elif not hatch:
         b.box(CHROME,(0,-length-.008,.886),(1.83,.024,.014))
         b.box(EDGE,(0,-length-.007,.524),(1.838,.024,.008))
-    b.box('162445' if not police else WHITE,(0,-length-.043,.647),(.365,.015,.174))
-    ink='f9d06a' if not police else EDGE
-    registration={'sedan':'E18','taxi':'C38','van':'N28','compact':'M21','police':'P13'}[kind]
+    b.box('162445',(0,-length-.043,.647),(.365,.015,.174))
+    ink='f9d06a'
+    registration={'sedan':'E18','van':'N28','compact':'M21'}[kind]
     lettering(b,registration,(0,-length-.054,.641),.019,ink,-Y)
     for x in (-.157,.157):
         b.add(STEEL,[(x+u,-length-.054,.704+v) for u,v in [(-.009,0),(-.009,.013),(.009,.013),(.009,0)]],-Y)
@@ -1087,12 +1053,12 @@ def commuter_meshes():
     for kind,color,data in [
         ('compact','ffcf85',(.866,1.869,.884,.31,1.215,-1.825,.805,-1.363,.292,.695,1.417)),
         ('van','30a79b',(1.04,2.365,1.196,.37,1.477,-2.361,2.143,-2.285,1.523,.926,2.105)),
-        ('sedan','68aec1',saloon),('taxi','ffb91e',saloon),('police','172033',saloon),
+        ('sedan','68aec1',saloon),
         ('hero','fb4126',(1.,2.341,.927,.36,1.429,-1.78,1.01,-.724,.159,.701,1.371)),
     ]:
         b=Part(kind)
         w,length,h,r,axle,back,front,lo,hi,wr,height=data
-        roof=WHITE if kind in ('van','police') else color
+        roof=WHITE if kind=='van' else color
         waist=w-.09
         b.loft(color,[[V((x,y,z)) for x,y in corners(w-off,length-off,.061)]
                     for z,off in [(.206,.046),(h-.078,0),(h,.068)]])
@@ -1116,14 +1082,10 @@ def commuter_meshes():
             b.box(STEEL,(s*(w+.03),front-.37,h+.086),(.185,.101,.117))
             b.box('fff3cf',(w*.684*s,length+.046,h-.21),(.33,.044,.155))
             b.box(BRAKE,(s*w*.718,-length-.027,.682),(.372,.057,.197))
-            if kind in ('taxi','van'):
-                b.box(DARK if kind=='taxi' else GOLD,(s*w,0,h-.24),(.018,2.085,.063))
+            if kind=='van':
+                b.box(GOLD,(s*w,0,h-.24),(.018,2.085,.063))
         b.box(EDGE,(0,length+.01,h-.193),(1.85*w,.041,.246))
         b.box(EDGE,(0,-length-.021,.652),(.361,.058,.186))
-        if kind=='taxi':
-            b.box(CREAM,(0,-.183,1.648),(.694,.248,.223))
-        if kind=='police':
-            b.box('143875',(0,-.144,1.629),(1.46,.247,.179))
     for rail in (True,False):
         b=Part('streetcar' if rail else 'bus')
         w,l,h=(1.233,4.286,3.24) if rail else (1.22,5.47,3.08)
@@ -1152,6 +1114,6 @@ if __name__ == '__main__':
     for model,generate in [('bus',transit_bus),('streetcar',cable_car),('signals',signals)]:
         if model in args or not args: generate()
     if 'hero' in args or not args: hero()
-    for model in ['taxi','police','van','sedan','compact']:
+    for model in ['van','sedan','compact']:
         if model in args or not args: traffic(model)
     if 'vehicles-low' in args or not args: commuter_meshes()

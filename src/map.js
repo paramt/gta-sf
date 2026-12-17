@@ -414,28 +414,12 @@ function markers(g, full) {
   for (const p of venues) all.push({ p, kind: 'venue', title: p.name, color: lilac })
   if (full) {
     for (const p of spots) all.push({ p, kind: 'travel', title: p.name, color: cyan })
-  } else if (!g.action && g.p.model !== 'taxi') {
-    // Keep one nearby taxi visible without highlighting every cab in traffic.
-    let cab,
-      nearest = 184
-    for (const p of g.actors.cars) {
-      if (p.model !== 'taxi' || p === g.p) continue
-      const d = dist(p, g.p)
-      if (d < nearest) {
-        nearest = d
-        cab = p
-      }
-    }
-    if (cab) all.push({ p: cab, kind: 'taxi', color: '#ffe5ac', label: 'T' })
   }
   tapes.forEach((p, i) => {
     if (!g.profile.found.includes(i))
       all.push({ p, kind: 'tape', title: 'Mixtape ' + (i + 1), color: pink, label: '♫' })
   })
   if (g.walking) all.push({ p: g.car, kind: 'car', title: 'Your vehicle', color: '#ff845d', label: 'C' })
-  for (const p of g.actors.patrol) {
-    all.push({ p, kind: 'patrol', title: 'Patrol', color: Math.sin(g.t * 13) > 0 ? '#ff5c6b' : '#78aaff' })
-  }
   return all
 }
 function pin(c, a) {
@@ -499,7 +483,7 @@ function radar(canvas, g) {
   const marked = []
   for (const m of markers(g, false)) {
     const a = project(v, m.p)
-    const r = m.kind === 'job' ? 21 : m.kind === 'goal' ? 20 : m.kind === 'taxi' ? 14.4 : 17
+    const r = m.kind === 'job' ? 21 : m.kind === 'goal' ? 20 : 17
     const dx = a.x - w * 0.5,
       dy = a.y - h * 0.5,
       d = Math.hypot(dx, dy)

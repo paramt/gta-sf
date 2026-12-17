@@ -158,12 +158,11 @@ try {
         walking: g.walking,
         maxJump,
         away: Math.hypot(g.p.x - trip.destination.x, g.p.z - trip.destination.z),
-        wanted: g.stars,
         notice: g.message,
       }
     })
     console.log(result)
-    assert.ok(result.walking && result.wanted === 0 && result.remaining === 0)
+    assert.ok(result.walking && result.remaining === 0)
     assert.ok(result.away < 14 && result.maxJump < 1.5)
     assert.match(result.notice, /^Arrived at /)
   }
@@ -226,13 +225,15 @@ try {
     await capture(id + '-side', id, -7, 1.32, 0, 26)
   }
   await capture('night', 'both', 3.91, 1.78, 9.32, 28, 2, 9)
-  // Deliberately move the observer across both level-of-detail thresholds.
+  // Photo mode measures vehicle detail from the camera, independently of the player.
   for (const [offset, level] of [
     [81, 2],
     [-81, 1],
   ]) {
     await page.evaluate((dx) => {
-      window.bayline.g.p.x += dx
+      const { camera, photos } = window.bayline
+      camera.position.x += dx
+      photos.open()
     }, offset)
     await page.waitForFunction((level) => {
       const cars = window.bayline.g.actors.cars.filter((c) => c.active && c.waymo)

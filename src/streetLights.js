@@ -62,15 +62,13 @@ const count = 8
 export const trafficPose = { value: Array.from({ length: count }, () => new T.Vector4()) }
 export const trafficShape = { value: Array.from({ length: count }, () => new T.Vector4()) }
 const candidates = []
-export function movingLights(g, cars, patrol) {
+export function movingLights(g, cars) {
   candidates.length = 0
-  const sample = (c) => {
-    if (c.active === false || c.mode === 'park' || !c.lens) return
+  for (const c of cars) {
+    if (c.active === false || c.mode === 'park' || !c.lens) continue
     const r = (c.x - g.p.x) ** 2 + (c.z - g.p.z) ** 2
     if (r < 65 ** 2) candidates.push({ c, r })
   }
-  for (const car of cars) sample(car)
-  for (const car of patrol) sample(car)
   candidates.sort((a, b) => a.r - b.r)
   for (let i = 0; i < count; i++) {
     const shape = trafficShape.value[i]

@@ -185,10 +185,10 @@ export function initRoutes() {
   )
   add(
     'Pacific Getaway',
-    'Escape',
+    'Time trial',
     4900,
     380,
-    'Lose the patrol on the way west through Golden Gate Park.',
+    'Race west through Golden Gate Park to Ocean Beach.',
     spots[6],
     at(606, -1330, 'Steiner St'),
     at(-106, -1415, 'Fulton St'),
@@ -264,10 +264,10 @@ export function initRoutes() {
   )
   add(
     'Broadway Breakout',
-    'Escape',
+    'Time trial',
     2950,
     165,
-    'Dive down Lombard, then disappear into North Beach.',
+    'Drive down Lombard and through North Beach to Sansome Street.',
     spots[3],
     at(1942, -4132, 'Lombard St'),
     at(2439, -4220, 'Lombard St'),

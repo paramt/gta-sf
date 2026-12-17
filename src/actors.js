@@ -8,12 +8,11 @@ import {
   heightAt,
   sidewalkRise,
   roadHeight,
-  point,
   spots,
   nearest,
   geo,
 } from './city.js'
-import { angleDelta, orientation, carOverlap, heading, damping, confine } from './dynamics.js'
+import { angleDelta, orientation, carOverlap, damping, confine } from './dynamics.js'
 import { makeCar, person, drawPerson, actorRenderer } from './actorVisuals.js'
 import { beginRoute, advance, planSpeed, signals, spawnAreas } from './streetRoutes.js'
 import { groupSizes, trafficModel } from './fleet.js'
@@ -32,8 +31,7 @@ const random = seedRandom(178),
   pick = (list) => list[Math.floor(random() * list.length)]
 const squareDistance = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2
 
-// The driver's directed edge disambiguates crossing roads at viaducts. A
-// pursuing patrol follows the player's physics and samples from its last height.
+// The driver's directed edge disambiguates crossing roads at viaducts.
 function actorHeight({ x, z, edge, y }) {
   if (!edge) return heightAt(x, z, y)
   return edge.r.fromY === undefined ? heightAt(x, z, -Infinity) : roadHeight(x, z, edge.r)
@@ -533,7 +531,6 @@ function vehicleContact(cars) {
       c.stopped = 1.85
       if (timeout <= 0 && Math.abs(p.v) > 5) {
         g.crash(Math.abs(p.v))
-        if (Math.abs(p.v) > 12) g.wanted(1)
         timeout = 1.28
       }
       p.x += hit.x * hit.depth
@@ -541,105 +538,6 @@ function vehicleContact(cars) {
       if ((Math.sin(p.yaw) * hit.x + Math.cos(p.yaw) * hit.z) * p.v > 0) p.v *= -0.22
     }
   }
-}
-
-function pursuit(scene, patrol, blocks) {
-  const trail = []
-  let next = 0,
-    arrest = 0,
-    lost = 0
-  function clearChase() {
-    for (const c of patrol) {
-      scene.remove(c.obj)
-      c.shadow.material.dispose()
-      c.red.material.dispose()
-      c.blue.material.dispose()
-    }
-    patrol.length = trail.length = 0
-    next = arrest = lost = 0
-  }
-  function deploy(g) {
-    const p = g.p
-    let spot = trail.length > 15 ? trail.at(-15) : null
-    if (!spot) {
-      const d = 31 + patrol.length * 10
-      const road = nearest(p.x + Math.sin(p.yaw) * d, p.z + Math.cos(p.yaw) * d)
-      spot =
-        road && dist(road, p) > 17 && dist(road, p) < 54
-          ? point(road.x, road.z)
-          : point(p.x + Math.sin(p.yaw) * d, p.z + Math.cos(p.yaw) * d)
-    } else spot = point(spot.x, spot.z)
-    spot.y = p.y
-    confine(spot, blocks, 1.1)
-    const c = makeCar(scene, 'police', spot.x, spot.z, heading(spot, p))
-    c.y = heightAt(c.x, c.z, p.y)
-    c.mode = 'police'
-    c.v = 12
-    patrol.push(c)
-  }
-  function chase(g, dt) {
-    if (!g.stars) {
-      if (patrol.length) clearChase()
-      return
-    }
-    const p = g.p
-    if (!trail.length || squareDistance(trail.at(-1), p) > 5.76) trail.push(point(p.x, p.z))
-    if (trail.length > 140) trail.shift()
-    next -= dt
-    if (next <= 0 && patrol.length < Math.min(4, g.stars)) {
-      next = 4.8
-      deploy(g)
-    }
-    let closest = Infinity
-    for (const c of patrol) {
-      const d = dist(c, p)
-      closest = Math.min(closest, Math.hypot(d, c.y - p.y))
-      let target = p,
-        min = d
-      if (d > 13) {
-        const lead = clamp(Math.floor(c.v * 0.17), 2, 6)
-        for (let j = trail.length - 1; j >= 0; j--) {
-          const r = dist(c, trail[j])
-          if (r < min) {
-            min = r
-            target = trail[Math.min(j + lead, trail.length - 1)]
-          }
-        }
-      }
-      const steer = angleDelta(c.yaw, heading(c, target))
-      c.steer = damping(c.steer, clamp(steer * 1.88, -1, 1), 9, dt)
-      c.yaw += clamp(steer, -2.45 * dt, 2.45 * dt)
-      const cap = 26 + g.stars * 4.1
-      let desired = Math.min(cap, Math.abs(p.v) + Math.max(0, d - 3) * 1.18)
-      desired *= Math.max(0.21, 1 - Math.abs(steer) * 0.47)
-      for (const lead of patrol) {
-        if (lead === c) continue
-        if (squareDistance(c, lead) < 32 && dist(p, lead) < d) desired *= 0.36
-      }
-      c.brake = desired < c.v - 2
-      c.v = damping(c.v, desired, 3.62, dt)
-      c.x -= Math.sin(c.yaw) * c.v * dt
-      c.z -= Math.cos(c.yaw) * c.v * dt
-      confine(c, blocks, 1.05)
-      align(c)
-      if (d < 4.8) {
-        const hit = carOverlap(p, c)
-        if (hit) {
-          c.v *= 0.7
-          c.x -= hit.x * hit.depth
-          c.z -= hit.z * hit.depth
-        }
-      }
-    }
-    arrest = closest < 6.8 && Math.abs(p.v) < 3 ? arrest + dt : Math.max(0, arrest - dt * 3)
-    lost = closest > 68 ? lost + dt : Math.max(0, lost - dt)
-    g.chase = { lost, arrest, nearest: closest }
-    if (lost > 5.5 || arrest > 4) {
-      g.endChase(arrest > 4)
-      clearChase()
-    }
-  }
-  return { chase, clearChase }
 }
 
 function coastalFlocks(scene) {
@@ -677,19 +575,16 @@ function coastalFlocks(scene) {
   }
 }
 
-export function population(scene, blocks) {
+export function population(scene, blocks, start) {
   const renderer = actorRenderer(scene)
-  const start = spots[0]
   const hero = makeCar(scene, 'hero', start.x, start.z, start.angle)
   hero.mode = 'controlled'
   hero.active = true
   const cars = [hero],
-    crowd = [],
-    patrol = []
+    crowd = []
   const player = person(scene, 'player')
   player.obj.visible = false
   const stream = streetLife(scene, renderer, hero, cars, crowd)
-  const { chase, clearChase } = pursuit(scene, patrol, blocks)
   const lights = signals(scene),
     flocks = coastalFlocks(scene)
   const drive = drivers(cars),
@@ -705,10 +600,9 @@ export function population(scene, blocks) {
     drive(g, dt)
     collide(g, dt)
     walkCrowd(crowd, g, dt, blocks)
-    chase(g, dt)
   }
   function draw(g, dt, t, eye = g.p) {
-    renderer.draw(g, dt, t, cars, crowd, patrol, eye)
+    renderer.draw(g, dt, t, cars, crowd, eye)
     player.obj.visible = g.walking && (!g.eyeLevel || (g.photo && g.lens.distance > 2.2))
     if (player.obj.visible) drawPerson(player, g.photo ? 0 : dt)
     lights(eye, t)
@@ -727,5 +621,5 @@ export function population(scene, blocks) {
     }
     return near
   }
-  return { tick, draw, player, hero, closest, patrol, clearChase, cars, crowd }
+  return { tick, draw, player, hero, closest, cars, crowd }
 }

@@ -96,6 +96,7 @@ try {
       const result = {
         name: job.name,
         distance: Math.round(d),
+        finishDistance: dist(g.p, job.path.at(-1)),
         total: Math.round(total),
         time: g.profile.best[job.name],
         limit: job.time,
@@ -128,11 +129,12 @@ try {
   })
   console.log(results)
   assert.deepEqual(errors, [])
-  assert.ok(results.length >= 4)
+  assert.equal(results.length, 6)
   for (const result of results) {
     assert.ok(result.time > 0 && result.time < result.limit, result.name + ' failed')
     assert.equal(result.stage, result.gates + 1)
-    assert.ok(result.total - result.distance < 22)
+    // A tight bend can put the car inside the finish before the GPS line turns.
+    assert.ok(result.finishDistance < 13.5, result.name + ' missed the finish')
   }
   const spans = results.flatMap((r) => r.spans)
   assert.ok(spans.includes('Golden Gate Bridge') && spans.includes('Bay Bridge'))

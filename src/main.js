@@ -4,7 +4,7 @@ import { preloadTextures } from './textures.js'
 import { reflections } from './radiance.js'
 import { preload, environment, cityscape, assets } from './visuals.js'
 import { initRoutes } from './routes.js'
-import { clamp, loadCity, spots } from './city.js'
+import { clamp, loadCity } from './city.js'
 import { loadAddresses } from './addresses.js'
 import { loadDriveways } from './homes.js'
 import { loadGardens } from './gardens.js'
@@ -56,7 +56,6 @@ async function main() {
     g = new Game(scene, city, audio, arrival)
   const dash = createCockpit(assets, scene)
   const photos = photoMode(g, camera, renderer.domElement)
-  if (arrival) g.toSpot(spots.find((s) => s.name === arrival))
   const keys = {
     up: false,
     down: false,

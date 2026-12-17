@@ -1,24 +1,21 @@
 export const carNames = {
   hero: 'Comet GT',
   sedan: 'Sierra',
-  police: 'Patrol V8',
   van: 'Pacific Van',
   compact: 'Mini Sport',
-  taxi: 'City Cab',
   bus: 'Muni',
   streetcar: 'Cable Car',
   ipace: 'Waymo Jaguar I-PACE',
   ojai: 'Waymo Ojai',
 }
 export const groupSizes = { moving: 72, park: 113, bus: 4, rail: 4, ped: 86, bike: 12 }
-const civilian = ['sedan', 'compact', 'van', 'taxi', 'sedan', 'compact', 'sedan', 'van']
+const civilian = ['sedan', 'compact', 'van', 'sedan', 'compact', 'sedan', 'van']
 
 // Pools fill from the front and recycle in place. Stagger the two models so
-// even lightly populated areas get a mix, keeping slot zero for taxi fares.
+// even lightly populated areas get a mix.
 export function trafficModel(group, i, pick) {
   if (group === 'bus') return 'bus'
   if (group === 'rail') return 'streetcar'
-  if (i === 0) return 'taxi'
   const ordinary = pick(civilian)
   const slot = i % 10
   if (group === 'moving') {

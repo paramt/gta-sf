@@ -12,8 +12,6 @@ import './hud.css'
 export const $ = (id) => document.getElementById(id)
 const flag =
   '<svg viewBox="0 0 28 28" fill="currentColor"><path d="M3 3H5V26H3zM5 3h6v5H5zm6 5h6v5h-6zm6-5h6v5h-6zm0 10h6v5h-6zM5 13h6v5H5z"/><path d="M4 3h20v15H4z" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>'
-const star =
-  '<svg viewBox="0 0 24 24"><path d="M12 1.6l3 6.75 7.41.74-5.53 4.99 1.53 7.36L12 17.73l-6.4 3.71 1.52-7.36-5.53-4.99L9 8.35Z"/></svg>'
 const binding = [
   ['Drive or move', 'W A S D'],
   ['Handbrake or jump', 'Space'],
@@ -283,7 +281,6 @@ export function ui(g, action) {
     }
   }
   $('hud').hidden = false
-  $('stars').innerHTML = star.repeat(5)
   $('rpm').innerHTML = '<i></i>'.repeat(25)
   $('job').onclick = () => action('KeyE')
   $('interaction').onclick = () => action('KeyE')
@@ -356,18 +353,6 @@ export function ui(g, action) {
     $('pad').hidden = $('pedals').hidden = !!focus || !!g.ride?.waymo
     $('gamePad').hidden = !playing
     html($('cash'), '<span>$</span>' + money(g.profile.cash))
-    ;[...$('stars').children].forEach((s, i) => s.classList.toggle('lit', i < g.stars))
-    const chase = g.chase
-    html(
-      $('chase'),
-      !g.stars
-        ? ''
-        : chase.arrest > 0.1
-          ? 'Busted in ' + Math.ceil(4 - chase.arrest)
-          : chase.lost > 0.1
-            ? 'Evading  ' + Math.min(99, Math.round((chase.lost / 5.5) * 100)) + '%'
-            : 'In pursuit',
-    )
     $('speed').hidden = g.walking || inside || !!g.ride || g.cockpit
     const speed = Math.round(Math.abs(p.v) * 2.23694)
     const gear = Math.min(5, Math.floor(speed / 24) + 1)
@@ -402,9 +387,7 @@ export function ui(g, action) {
           ? g.stage === 1
             ? 'Pick up on foot'
             : 'Deliver on foot'
-          : g.target
-            ? 'Checkpoint ' + g.stage + ' / ' + (m.path.length - 1)
-            : 'Evade patrol') +
+          : 'Checkpoint ' + g.stage + ' / ' + (m.path.length - 1)) +
         '</small><b>' +
         m.name +
         '</b></div><strong>' +

@@ -1,4 +1,4 @@
-import { dist, heightAt, point, clamp, spots, venues } from './city.js'
+import { dist, heightAt, streetSpot, clamp, spots, venues } from './city.js'
 import { missions, tapes, snap } from './routes.js'
 import { reset, drive, walk, damping, angleDelta, confine, heading } from './dynamics.js'
 import { population } from './actors.js'
@@ -16,11 +16,14 @@ export class Game {
   constructor(scene, city, audio, arrival) {
     this.city = city
     this.sound = audio
-    this.actors = population(scene, city.blocks)
+    // Project the municipal address point onto the southbound lane by the building.
+    const start =
+      spots.find((s) => s.name === arrival) ??
+      streetSpot('800 Indiana St', 4253.25, 644.25, Math.PI, 'Indiana St')
+    this.actors = population(scene, city.blocks, start)
     this.car = this.p = this.actors.hero
     this.walking = false
     this.t =
-      this.stars =
       this.shake =
       this.cooldown =
       this.view =
@@ -31,7 +34,6 @@ export class Game {
         0
     this.camSlope = this.car.pitch
     this.boom = 1
-    this.chase = {}
     this.profile = {
       cash: 2500,
       colors: [0],
@@ -96,25 +98,6 @@ export class Game {
     this.shake = Math.min(0.18, speed * 0.009)
     this.sound.effect('bump')
   }
-  wanted(increase) {
-    if (!this.stars) this.notify('Police pursuit  /  Lose the patrol', 3)
-    this.stars = clamp(this.stars + increase, 0, 5)
-  }
-  endChase(busted) {
-    if (busted) {
-      const fine = Math.min(this.profile.cash, 250)
-      this.profile.cash -= fine
-      this.save()
-      this.finish(false)
-      this.toSpot(spots[0])
-      this.notify('Busted  /  −$' + fine)
-    } else {
-      this.notify('Patrol evaded')
-      this.sound.effect('up')
-    }
-    this.stars = 0
-    this.chase = {}
-  }
   get inCar() {
     return !this.walking && !this.inside && !this.ride
   }
@@ -122,7 +105,7 @@ export class Game {
     return this.inCar && this.view === 3
   }
   requestWaymo(car) {
-    if (this.action || this.stars) return this.notify('Waymo unavailable during a job or pursuit')
+    if (this.action) return this.notify('Waymo unavailable during a job')
     if (!car.active || car.ended || !car.edge) return this.notify('This Waymo is out of service')
     this.pickup = car
     this.pause = 'waymo'
@@ -174,7 +157,6 @@ export class Game {
     }
     if (this.inside) return this.room.interact(this)
     if (!this.entrance) return this.start(this.nearby)
-    if (this.stars) return this.notify('Lose the patrol to enter')
     if (Math.abs(this.p.v) > 5) return this.notify('Stop to go inside')
     const v = this.entrance
     if (!this.walking) this.interact()
@@ -210,12 +192,9 @@ export class Game {
     this.camSlope = this.p.pitch
     this.boom = 1
     this.nearby = missions.find((m) => dist(this.p, m) < 16)
-    this.actors.clearChase()
   }
   travel(spot) {
     if (this.action) this.finish(false)
-    this.stars = 0
-    this.chase = {}
     this.waypoint = null
     this.toSpot(spot)
     this.pause = ''
@@ -248,7 +227,6 @@ export class Game {
     if (car.waymo) return this.requestWaymo(car)
     this.disembark()
     this.leave()
-    if (this.walking && car !== this.car && car.mode === 'traffic') this.wanted(1)
     this.car = this.p = car
     this.walking = false
     car.mode = 'controlled'
@@ -276,7 +254,7 @@ export class Game {
       const car = this.p
       car.mode = 'park'
       car.v = car.steer = 0
-      car.siren = car.brake = false
+      car.brake = false
       this.walking = true
       this.nearby = null
       const p = (this.p = this.actors.player)
@@ -289,18 +267,13 @@ export class Game {
   }
   start(m) {
     if (!m || this.action) return
-    if (m.type === 'Taxi fare') {
-      m.path[0] = point(this.p.x, this.p.z)
-      this.fare = null
-    } else this.toSpot(m)
+    this.toSpot(m)
     this.waypoint = null
     this.action = m
     this.stage = 1
     this.time = m.time
     this.pause = ''
     this.notify(m.intro, 3.3)
-    if (m.type === 'Escape') this.stars = 2
-    else this.stars = 0
     this.sound.effect('up')
   }
   finish(win) {
@@ -309,8 +282,7 @@ export class Game {
     this.action = null
     if (win) {
       const elapsed = m.time - this.time
-      if (m.type !== 'Taxi fare')
-        this.profile.best[m.name] = Math.min(elapsed, this.profile.best[m.name] || Infinity)
+      this.profile.best[m.name] = Math.min(elapsed, this.profile.best[m.name] || Infinity)
       this.profile.cash += m.pay
       this.save()
       this.notify(
@@ -325,7 +297,6 @@ export class Game {
     if (this.inside) return this.room.tick(dt, keys, this)
     this.cooldown -= dt
     this.shake = damping(this.shake, 0, 10, dt)
-    let p = this.p
     if (this.ride) {
       this.actors.tick(this, dt)
       if (this.ride.ended) {
@@ -335,32 +306,14 @@ export class Game {
       }
       return
     }
+    const p = this.p
     if (this.walking) walk(p, keys, dt, this.city.blocks, this.camDir + this.orbit)
     else drive(p, keys, dt, this.city.blocks, (v) => this.crash(v))
     this.actors.tick(this, dt)
-    p = this.p
     const m = this.action
-    this.transit = this.walking && !m && !this.stars ? nearestRide(this.actors.cars, p) : null
+    this.transit = this.walking && !m ? nearestRide(this.actors.cars, p) : null
     this.entrance = !m && venues.find((v) => dist(p, v) < (this.walking ? 5.8 : 13))
     this.nearby = this.walking || m ? null : missions.find((q) => dist(p, q) < 16)
-    if (!this.nearby && !this.walking && !m && this.p.model === 'taxi') {
-      if (!this.fare || dist(this.fare.path[0], p) > 125) {
-        const stops = spots.slice(0, 5).filter((s) => dist(p, s) > 255)
-        const end = stops[Math.floor(Math.random() * stops.length)]
-        this.fare = {
-          x: p.x,
-          z: p.z,
-          angle: p.yaw,
-          type: 'Taxi fare',
-          name: end.name,
-          pay: Math.round(3 * dist(p, end)),
-          time: Math.ceil(35 + dist(p, end) / 12),
-          path: [point(p.x, p.z), end],
-          intro: 'Drop off the passenger at ' + end.name,
-        }
-      }
-      this.nearby = this.fare
-    }
     if (m) {
       this.time -= dt
       if (this.time <= 0) {
@@ -382,9 +335,8 @@ export class Game {
 
           this.stage++
           this.sound.effect('up')
-          if (!this.target && this.stars && m.type === 'Escape') this.notify('Lose the patrol to finish')
+          if (!this.target) this.finish(true)
         }
-        if (!this.target && (!this.stars || m.type !== 'Escape')) this.finish(true)
       }
     } else if (this.waypoint && dist(p, this.waypoint) < 9) {
       this.waypoint = null

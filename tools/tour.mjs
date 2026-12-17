@@ -69,6 +69,11 @@ try {
   await page.waitForFunction(() => window.bayline.g.lens.aperture === 2)
   await save('portrait')
   await key('p')
+  // Hyde Street has a cable car stop near the Russian Hill travel point.
+  await key('m')
+  await page.click('#showSpots')
+  await page.locator('#spots').getByText('Russian Hill', { exact: true }).click()
+  await page.waitForFunction(() => bayline.g.actors.cars.some((c) => c.active && c.model === 'streetcar'))
   await key('f')
   await key('c')
   await save('walking')
