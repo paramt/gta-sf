@@ -23,6 +23,19 @@ import { fitSidewalks } from './ctPaths.js'
 import { portsmouth } from './ctSquare.js'
 export { environment } from './atmosphere.js'
 export const assets = {}
+
+async function loadModel(loader, key) {
+  const url = import.meta.env.BASE_URL + 'models/' + key + '.glb'
+  try {
+    return await loader.loadAsync(url)
+  } catch (error) {
+    // A transient CDN error on any one model would otherwise block startup.
+    if (![502, 503, 504].includes(error.response?.status)) throw error
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    return loader.loadAsync(url)
+  }
+}
+
 export async function preload(progress) {
   const list =
     'landscape hero architecture landmarks icons fronts housefronts thresholds planting sedan van taxi compact ipace ojai police player ped1 ped2 ped3 ped4 ped5 ped6 ped7 ped8 signals bus streetcar cyclist interiors foliage cockpit vehicles-low waymo-low player-low ped1-low ped2-low ped3-low ped4-low ped5-low ped6-low ped7-low ped8-low cyclist-low'.split(
@@ -47,7 +60,7 @@ export async function preload(progress) {
           compressed.pipeThrough(new DecompressionStream('gzip')),
         ).arrayBuffer()
         file = await loader.parseAsync(buffer, '')
-      } else file = await loader.loadAsync(import.meta.env.BASE_URL + 'models/' + key + '.glb')
+      } else file = await loadModel(loader, key)
       assets[key] = file.scene
       file.scene.traverse((o) => {
         if (!o.isMesh) return
