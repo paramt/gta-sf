@@ -4,6 +4,8 @@
 // parking reference. Bearings use the game's negative-Z forward axis.
 import { streetSpot, inChinatown, inNorthBeach, district } from './city.js'
 import { contactVector } from './districts.js'
+import { dpWalk } from './dpWalk.js'
+import { inDogpatch } from './dpPlan.js'
 import { northWalk } from './northWalk.js'
 
 const route = [
@@ -114,11 +116,13 @@ export function landing(lots, stop) {
 }
 
 const chinatown = { name: 'Chinatown', stops: ctWalk, lang: 'zh-Hant' }
+const dogpatch = { name: 'Dogpatch', stops: dpWalk, lang: 'en' }
 const northBeach = { name: 'North Beach', stops: northWalk, lang: 'en' }
 
 // Broadway and the lower end of Columbus belong to both detailed areas.
 // Offer both walks there, even after walking to a stop on the other side.
 export function nearbyTours(x, z) {
+  if (inDogpatch(x, z)) return [dogpatch]
   const ct = inChinatown(x, z)
   const nb = inNorthBeach(x, z)
   if (ct && nb) return district(x, z) === 'Chinatown' ? [chinatown, northBeach] : [northBeach, chinatown]
@@ -167,7 +171,7 @@ export function walkingTours(overlay, g, close) {
         button.textContent = 'Explore ' + option.name + '  ›'
         button.onclick = () => go(option, 0)
       })
-      tour = northWalk.has(pose?.name) ? northBeach : chinatown
+      tour = dpWalk.has(pose?.name) ? dogpatch : northWalk.has(pose?.name) ? northBeach : chinatown
       current = tour.stops.get(pose?.name)
       nav.hidden = !current
       if (!current) return

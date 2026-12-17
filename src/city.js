@@ -1,5 +1,7 @@
 import { loadAsset } from './loadAsset.js'
 
+import { inDogpatch, thirdAlignment, onThird, dogpatchStart, trackX } from './dpPlan.js'
+export { inDogpatch }
 // Local East-South projection centered on San Francisco. Distances and elevations are meters.
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const mix = (a, b, f) => a + (b - a) * f
@@ -26,7 +28,7 @@ export function inChinatown(x, z) {
 export const grantCorridor = (r) => r.name === 'Grant Ave' && r.p.z > -3643 && r.p.z < -2837
 // Retain the full sidewalk and intersection class when the asphalt narrows.
 export const avenueWidth = (r) => (r.width < 8 && grantCorridor(r) ? 8 : r.width)
-export const detailedStreet = (x, z) => inNorthBeach(x, z) || inChinatown(x, z)
+export const detailedStreet = (x, z) => inNorthBeach(x, z) || inChinatown(x, z) || inDogpatch(x, z)
 export const northStart = [2808.6, -3759.84, 0.85, 'Columbus Ave']
 export function seedRandom(seed) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
@@ -156,6 +158,7 @@ export function cornerSetback(edge, node, lateral) {
 // Matches the raised Blender curb sections in terrain.js. Walkers and
 // parking maneuvers use different transition widths at the edge of the road.
 export function sidewalkRise(x, z, soft = 0.19) {
+  if (z > -60 && z < 1634 && Math.abs(x - trackX(z)) < 3.5) return 0
   const local = roadCells.get(key(x, z))
   if (!local) return 0
   let rise = 0,
@@ -328,6 +331,7 @@ function region([name, ring]) {
 export function district(x, z) {
   const span = onSpan(x, z, 22)
   if (span) return span.s.name
+  if (inDogpatch(x, z)) return 'Dogpatch'
   if (z < -5270 && x < 0) return 'Marin Headlands'
   if (x < -6100 && z > -1350) return 'Ocean Beach'
   if (z < -4550 && x > 1800 && x < 2950) return 'Fisherman’s Wharf'
@@ -356,6 +360,7 @@ export function streetSpot(name, x, z, yaw, street) {
   return { name, x: s.x - dz * offset, z: s.z + dx * offset, angle: Math.atan2(-k * dx, -k * dz) }
 }
 function network(data) {
+  const third = thirdAlignment(data)
   const byCoord = new Map(),
     connected = new Map()
   function node([x, z]) {
@@ -382,6 +387,7 @@ function network(data) {
         x -= 0.63
         z += 0.1
       }
+      if (third.has(id)) x = third.get(id)
       const p = { x, z, id: nodes.length, links: [] }
       nodes.push(p)
       byCoord.set(id, p)
@@ -429,6 +435,10 @@ function network(data) {
         spans.push(e)
       }
       connected.set(pair, e)
+      if (onThird(e) && e.oneway && len > 28) {
+        e.width = 8
+        e.third = true
+      }
       roads.push(e)
       p.links.push(e.id)
       q.links.push(e.id)
@@ -476,6 +486,7 @@ function network(data) {
     streetSpot('Esprit Park', 4360, 442, Math.PI, 'Minnesota St'),
     streetSpot('North Beach', ...northStart),
     streetSpot('Chinatown', 2973, -3221, 0.16, 'Grant Ave'),
+    streetSpot('Dogpatch', ...dogpatchStart),
   )
 }
 export async function loadCity() {

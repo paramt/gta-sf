@@ -14,6 +14,7 @@ import {
   venues,
   waterfront,
 } from './city.js'
+import { dpPlaces } from './dpWalk.js'
 import { missions, tapes, route, snap } from './routes.js'
 import { ridePath } from './waymo.js'
 import { buildingAt, inspect, outlines, recordLayout, streetDetail } from './atlasBuildings.js'
@@ -576,6 +577,10 @@ function drawLabels(c, v, pins, visible, trails, sites) {
   }
   const labels = cityNames.slice()
   const used = new Set()
+  if (v.scale > 0.06) {
+    labels.push([4500, 715, 'DOGPATCH'])
+    used.add('Dogpatch')
+  }
   for (const d of neighborhoods) {
     if (d.r - d.l < 453 || d.b - d.t < 370 || used.has(d.name)) continue
     if (v.scale < 0.067 && !primaryNames.has(d.name)) continue
@@ -602,7 +607,7 @@ function drawLabels(c, v, pins, visible, trails, sites) {
   }
   if (v.scale > 0.105) {
     c.font = '700 13px ' + fonts
-    for (const p of landmarks) {
+    for (const p of v.scale > 0.38 ? landmarks.concat(dpPlaces) : landmarks) {
       const { x, y } = project(v, p)
       const width = c.measureText(p.name).width
       const offset = [-14, 14, -29, 29].find((d) => ok(x, y + d, width + 10, 16))

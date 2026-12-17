@@ -112,6 +112,10 @@ export function signals(scene) {
       )
   }
   const mesh = new T.InstancedMesh(signal.geometry, material, 160)
+  // A cold start on 22nd can have no signals in range. Allocate the color
+  // attribute before the first shader compile, even for an empty batch.
+  mesh.count = 0
+  mesh.setColorAt(0, new T.Color(0))
   mesh.frustumCulled = false
   mesh.castShadow = mesh.receiveShadow = true
   mesh.name = 'Synchronized junctions'
@@ -161,11 +165,16 @@ export function signals(scene) {
       signs(list)
     }
     for (let i = 0; i < list.length; i++) mesh.setColorAt(i, bulbs[lightPhase(list[i].plan, t)])
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    if (mesh.count) mesh.instanceColor.needsUpdate = true
   }
 }
 
 function lane(c, r) {
+  if (r.third) {
+    if (c.type && !c.bike) return 4.49 + Math.min(0.38, c.sidewalk || 0.34)
+    if (c.mode === 'park') return 2.82
+    return c.bike ? 1.42 : 0
+  }
   if (c.bike) return r.width * 0.5 - (r.width >= 10.3 ? 2.96 : 1.13)
   if (c.type) {
     // Grant's narrow sidewalks carry the same crowd as wider boulevards.
@@ -187,7 +196,7 @@ function lane(c, r) {
 export function directed(c, r, dir) {
   const dx = dir * r.dx,
     dz = dir * r.dz,
-    offset = lane(c, r)
+    offset = lane(c, r) * (r.third && c.type && !c.bike ? dir : 1)
   const start = dir === 1 ? r.p : r.q
   return {
     r,
@@ -453,6 +462,7 @@ export function spawnAreas(p, evening = 0) {
     if (r.width >= 10.3 && r.kind !== 'service' && !r.rail) stretch('park', 298, 15)
     if (r.rail && r.name === 'Columbus Ave' && r.width >= 16.5 && inNorthBeach(r.p.x, r.p.z))
       stretch('park', 298, 24, 1.12)
+    if (r.third) stretch('park', 230, 19, 1.3)
     const grant = grantCorridor(r)
     if (avenueWidth(r) > 7.5 || r.name === 'Waverly Pl')
       stretch('ped', 143, Math.min(13, r.len * 0.31), grant ? 3.25 : r.width > 14 ? 1.6 : 1)

@@ -8,7 +8,10 @@ import { contactVector, gx, gz } from './districts.js'
 import { ctWalk } from './ctWalk.js'
 import { northWalk, shopViews } from './northWalk.js'
 
+import { dpWalk, dpShops } from './dpWalk.js'
+
 const overlooks = {
+  'The Stack at Power Station': [5051, 9.8, 1040, 5122.6, 44, 997.1, 57],
   'Washington Square': [2710, 72, -3885, 2615, 36, -4025, 42],
   'Saints Peter and Paul Church': [2637, 27, -3979, 2628, 49, -4039, 56],
   'Sentinel Building': [3066, 20, -3527, 3076, 24.3, -3508, 80],
@@ -136,8 +139,16 @@ export function sightline(lots, target, name, aspect) {
       fov: clamp(fov * Math.max(1, 1.37 / aspect), 24, 82),
     }
   }
-  const pose = ctWalk.get(name)?.pose || northWalk.get(name)?.pose || overlooks[name]
+  const pose =
+    dpWalk.get(name)?.pose || ctWalk.get(name)?.pose || northWalk.get(name)?.pose || overlooks[name]
   if (pose) return view(...pose)
+  const entry = dpShops.get(name)
+  if (entry && Math.hypot(entry.x - target.x, entry.z - target.z) < 55) {
+    const { x, z, dx, dz } = entry
+    const u = x + dx * 12.7 - dz * 3.7,
+      v = z + dz * 12.7 + dx * 3.7
+    return view(u, ground(u, v) + 2.45, v, x, ground(x, z) + 2.7, z, 48)
+  }
   const { x, z } = target
   const y = ground(x, z)
   if (target.frontage) {

@@ -2,8 +2,8 @@
 import { gzipSync } from 'node:zlib'
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { soundIds } from '../src/northRecords.js'
-const edition = ['chinatown', 'north-beach'].find((name) => process.argv.includes('--' + name))
-const name = edition === 'chinatown' ? 'Chinatown' : 'North Beach'
+const edition = ['dogpatch', 'chinatown', 'north-beach'].find((name) => process.argv.includes('--' + name))
+const name = edition === 'dogpatch' ? 'Dogpatch' : edition === 'chinatown' ? 'Chinatown' : 'North Beach'
 const streets = edition || process.argv.includes('--streets')
 const bundle = edition ? 'dist/' + edition : streets ? 'dist/streets' : 'dist'
 const data = streets ? 'public' : 'dist'

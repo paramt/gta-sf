@@ -2,7 +2,7 @@ import { citySearch } from './search.js'
 import { carNames } from './fleet.js'
 import { waymoPanel } from './waymoPanel.js'
 import * as T from 'three'
-import { clamp, dist, spots, district, inChinatown, inNorthBeach, heightAt, nearest, venues } from './city.js'
+import { clamp, dist, spots, district, detailedStreet, heightAt, nearest, venues } from './city.js'
 import { missions, tapes, route } from './routes.js'
 import { renderMap } from './map.js'
 import { angleDelta, heading } from './dynamics.js'
@@ -427,7 +427,7 @@ export function ui(g, action) {
     $('job').hidden = !job
     html($('job'), job)
     const exit = inside ? 'Leave' : g.walking ? (g.transit?.waymo ? 'Ride' : 'Enter') : 'Exit'
-    const tour = (inChinatown(p.x, p.z) || inNorthBeach(p.x, p.z)) && !g.action
+    const tour = detailedStreet(p.x, p.z) && !g.action
     const hints = g.ride
       ? [
           ...(g.ride.waymo

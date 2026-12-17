@@ -73,10 +73,19 @@ export async function capture({ district, file, folder, places, start, reverse, 
       assert.equal(await page.locator('#bayfm').getAttribute('src'), null)
       await page.waitForTimeout(1900)
       await page.screenshot({ path: output + '/opening.jpg', quality: 95 })
-      const tour = folder === 'chinatown'
+      const tour = folder === 'chinatown' || folder === 'dogpatch'
       const caption = (name) =>
         page.waitForFunction((name) => document.querySelector('#photo span').textContent === name, name)
-      if (tour) {
+      if (folder === 'dogpatch') {
+        await page.keyboard.press('p')
+        await page.locator('#startTour').click()
+        await caption(places[0])
+        await page.keyboard.press('[')
+        await caption(places.at(-1))
+        await page.keyboard.press(']')
+        await caption(places[0])
+        await page.keyboard.press('p')
+      } else if (tour) {
         await page.keyboard.press('p')
         await page.locator('#startTour').click()
         await caption('Dragon Gate')
@@ -160,7 +169,7 @@ export async function capture({ district, file, folder, places, start, reverse, 
         } else await page.keyboard.press('p')
         await page.locator('#hud').waitFor()
       }
-      if (tour) {
+      if (folder === 'chinatown') {
         await page.keyboard.press('m')
         await page.locator('#lookup').fill('龍門牌坊')
         await page.locator('#matches > div').first().getByText('Travel', { exact: true }).click()
@@ -173,7 +182,8 @@ export async function capture({ district, file, folder, places, start, reverse, 
         await page.keyboard.up('w')
         await page.screenshot({ path: output + '/through.jpg', quality: 95 })
         console.log('Photo tour navigation, ' + places.length + ' walks and Dragon Gate drive passed')
-      } else await page.keyboard.press('c')
+      } else if (!tour) await page.keyboard.press('c')
+      else console.log('Photo tour navigation and ' + places.length + ' walks passed')
       for (const destination of ['Russian Hill', district]) {
         await page.keyboard.press('m')
         await page.locator('#showSpots').click()

@@ -194,7 +194,9 @@ export function streetMaterials() {
       stripe*=step(3.24,edge);
     }
     stripe=max(stripe,max(crossing,stop)*step(.44,fromEdge));
-    float white=painted*max(stripe,(1.-dual)*lineMask(ax,.07)*dash)*(.68+.32*fade);
+    // T Third has one through lane and an outer parking strip next to each curb.
+    float divider=layoutA.y < -1.5 ? lineMask(lane.x-1.74,.064) : lineMask(ax,.07);
+    float white=painted*max(stripe,(1.-dual)*divider*dash)*(.68+.32*fade);
     float yellow=median*dual*painted*(.46+.54*fade)*step(3.52,edge);
     base=mix(base,vec3(.79,.457,.044),yellow);
     base=mix(base,vec3(.627,.617,.536),white);

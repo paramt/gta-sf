@@ -354,6 +354,16 @@ export function streetscape(scene, assets, collider) {
             if (!close(x, z, 970) || curatedPark(x, z)) continue
             // The surveyed canopy intersects the new wall at Old Saint Mary's.
             if (x === 2997.5 && z === -3101.5) continue
+            // Some survey points now lie in a doorway, a loading bay or a parklet.
+            if (
+              (x === 4426 && (z === 1187 || z === 1194.5)) ||
+              (x === 4553.75 && z === 612.5) ||
+              (x === 4426.5 && z === 1201.25) ||
+              (x === 4579.25 && z === 890.75) ||
+              (x === 4500.75 && z === 780.5) ||
+              (x === 4506.75 && z === 780.25)
+            )
+              continue
             if (!close(x, z, 356)) {
               tint.setRGB(0.83 + t * 0.32, 0.78 + a * 0.31, 0.73 + t * 0.24)
               add('Grove', x, z, a * 6.283, 0.63 + r * 0.61, tint, ground(x, z) - 0.08)
@@ -370,7 +380,9 @@ export function streetscape(scene, assets, collider) {
                   : close(x, z, 88)
                     ? leafType(t)
                     : 'tree'
-            const size = 0.63 + r * 0.61
+            const size =
+              (0.63 + r * 0.61) *
+              ((x > 4423 && x < 4428 && z > 1175 && z < 1208) || (x === 4396 && z === 810.75) ? 0.67 : 1)
             tint.setRGB(0.83 + t * 0.32, 0.78 + a * 0.31, 0.73 + t * 0.24)
             if (kind === 3) tint.setRGB(2.1, 0.97, 1.68)
             add(model, x, z, a * 6.283, size, tint)
@@ -408,6 +420,8 @@ export function streetscape(scene, assets, collider) {
           z = (j + rnd()) * 4
         if (
           !green(x, z) ||
+          // Keep the new meadow paths in Esprit Park clear of scattered sedge.
+          (x > 4280 && x < 4356 && z > 381 && z < 510) ||
           !close(x, z, 64) ||
           curatedPark(x, z) ||
           ground(x, z) < 5 ||
@@ -441,6 +455,7 @@ export function streetscape(scene, assets, collider) {
       if (e.bridge || e.kind.startsWith('motorway') || e.len < 19) continue
       const { dx, dz, len } = e
       for (const side of [-1, 1]) {
+        if (e.third && side === -1) continue
         const rectory = e.name === 'Filbert St' && side === 1 && e.p.x > 2690 && e.p.x < 2701
         const cuts = curbCuts(e, side)
         const angle = Math.atan2(dz * side, -dx * side)
@@ -464,6 +479,8 @@ export function streetscape(scene, assets, collider) {
             const station = 12 + ((e.len - 24) * i) / n
             const [x, z] = at(inDriveway(cuts, station) ? station + 3.8 : station, 1.61)
             if (roadDist(x, z) < 0.19) continue
+            if ((x > 4610 && x < 4860 && z > 459 && z < 509) || (x > 4550 && x < 4590 && z > 762 && z < 792))
+              continue
             add('pole', x, z, yaw, 1)
             if (prev) {
               add('cables', x, z, yaw, 1)
@@ -508,7 +525,7 @@ export function streetscape(scene, assets, collider) {
           const cross = e.p.links
             .map((i) => roads[i])
             .find((a) => a.name !== e.name && Math.abs(a.dx * dz - a.dz * dx) > 0.68)
-          if (cross) {
+          if (cross && !cross.name.startsWith('Unnamed')) {
             const [x, z] = at(cross.width / 2 + 1.37, 1.65)
             if (roadDist(x, z) > 0.12) {
               sign(x, z, Math.atan2(dx, dz), cross.name)

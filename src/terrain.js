@@ -172,6 +172,7 @@ export function streetTiles(scene, assets) {
               : 4.53
       const raised = near && path > 2 && len > 27 && e.fromY === undefined
       for (const side of [0, 1, -1]) {
+        if (e.third && side === -1) continue
         const batch = side ? sidewalk : asphalt
         const curb = raised && side !== 0
         const extra = winding ? 0.81 : len < 28 ? 1.58 : 1.08
@@ -218,7 +219,7 @@ export function streetTiles(scene, assets) {
             batch.street.push(lateral, t, t - start, len - t - end)
             batch.roadKind.push(
               half,
-              e.oneway ? -1 : 1,
+              e.third ? -2 : e.oneway ? -1 : 1,
               e.rail ? 1 : 0,
               winding ? 1 : e.name === 'Ross Aly' ? -2 : local ? -1 : 0,
             )

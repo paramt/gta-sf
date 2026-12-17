@@ -6,6 +6,7 @@ import * as T from 'three'
 import { footprints, clamp, key, ground, heightAt, venues, nearest, roadDist, geo } from './city.js'
 import { storefronts as retail } from './frontages.js'
 import { hasNorthRetail } from './northRetail.js'
+import { dogpatchBuilding } from './dpBlocks.js'
 import { hasCtRetail } from './ctRetail.js'
 import { Batch, release } from './terrain.js'
 import { buildingMaterials } from './surfaces.js'
@@ -171,7 +172,16 @@ export function cityLots() {
   const blocks = (x, z) => cells.get(key(x, z, 32))
   readStock((b) => {
     const { x, z } = b
-    if (b.id === 775) {
+    if (b.id === 123996 || b.id === 77966 || b.id === 162944) {
+      // Obsolete yard sheds and solid crane envelopes predate the public slipway.
+      b.special = { name: 'Crane Cove Park' }
+    } else if (b.id === 1311 || b.id === 5675 || b.id === 142454 || b.id === 163941 || b.id === 162205) {
+      // Old decks and sheds span the new public streets at Pier 70.
+      b.special = { name: 'Pier 70' }
+    } else if (b.id === 1173 || b.id === 1420 || b.id === 33195 || b.id === 170451 || b.id === 171933) {
+      // Former oil tanks and ancillary plant on the new Power Station grid.
+      b.special = { name: 'Potrero Power Station' }
+    } else if (b.id === 775) {
       // The garage roof is the public plaza. Its deck, paths, and individual
       // colliders are supplied by Portsmouth Square.
       b.special = { name: 'Portsmouth Square Garage' }
@@ -272,6 +282,8 @@ const columbus = new Map(
 export function finish(b) {
   const paint = editsFor(b)?.wall
   if (paint) return new T.Color(paint)
+  const local = dogpatchBuilding(b)
+  if (local) return local.paint
   if (b.paint) return decode(b.paint)
   if (columbus.has(b.id)) return columbus.get(b.id)
   if (b.h < 19.5 && (b.use === 1 || b.use === 2)) {
@@ -422,6 +434,7 @@ export function districts(scene, assets, lots) {
   }
   function visit(b, p) {
     if (b.special || (b.x - p.x) ** 2 + (b.z - p.z) ** 2 > (145 + b.r * 0.5) ** 2) return
+    if (dogpatchBuilding(b)) return
     const custom = hasNorthRetail(b) || hasCtRetail(b)
     if (!custom && houses.visit(b, p)) return
     joinery.visit(b, p, custom)

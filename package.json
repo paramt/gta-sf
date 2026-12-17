@@ -10,6 +10,7 @@
     "test": "node --test tests/*.test.js",
     "streets": "node tools/offline.mjs --streets",
     "north-beach": "node tools/offline.mjs --north-beach",
+    "dogpatch": "node tools/offline.mjs --dogpatch",
     "chinatown": "node tools/offline.mjs --chinatown",
     "test:houses": "node tests/houses.mjs",
     "offline": "npm run build && node tools/offline.mjs",

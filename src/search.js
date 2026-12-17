@@ -1,3 +1,4 @@
+import { dpPlaces } from './dpWalk.js'
 import { ctPlaces, ctWalk } from './ctWalk.js'
 import { retailSites } from './northDirectory.js'
 import { northPlaces } from './northWalk.js'
@@ -95,7 +96,9 @@ export function searchCity(text, center, lots) {
     }
     return out
   }
-  const [street, cross] = input.split(/\s*(?:&|\/|,|@|\band\b|\bat\b)\s*/)
+  const [street, cross] = dpPlaces.some((place) => normalize(place.name) === input)
+    ? [input]
+    : input.split(/\s*(?:&|\/|,|@|\band\b|\bat\b)\s*/)
   if (street.length < 2 && !cross) return []
   for (const [name, list] of streetIndex()) {
     if (street.length < 2) break
@@ -167,9 +170,12 @@ export function searchCity(text, center, lots) {
     ]
     for (const a of [
       ...ctPlaces,
+      ...dpPlaces,
       ...northPlaces,
       ...knownPlaces,
-      ...neighborhoods.filter((n) => n.name !== 'North Beach' && n.name !== 'Chinatown'),
+      ...neighborhoods.filter(
+        (n) => n.name !== 'North Beach' && n.name !== 'Chinatown' && n.name !== 'Dogpatch',
+      ),
       ...parks.filter((park) => park.name !== 'Esprit Park'),
       ...landmarks.map(([name, x, z]) => ({ name, ...geo(x, z) })),
       ...waterfront

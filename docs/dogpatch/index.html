@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dogpatch · Street views · Bayline</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --line: #344142;
+        --paper: #faf5e7;
+        --mint: #bada75;
+        --dim: #acbab7;
+      }
+      body {
+        background: #11191a;
+        color: var(--paper);
+        margin: 0;
+        font:
+          15px/1.48 system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 1530px;
+        width: 94%;
+        margin: 0 auto;
+        padding-bottom: 24px;
+      }
+      header,
+      .brand,
+      .tools,
+      .counter,
+      .switch,
+      .credit {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        gap: 22px;
+        justify-content: space-between;
+        padding: 22px 0 19px;
+      }
+      .brand {
+        gap: 13px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 3.4vw, 48px);
+        font-weight: 780;
+        letter-spacing: -0.055em;
+        line-height: 1.1;
+      }
+      h2 {
+        font-size: clamp(21px, 2.15vw, 31px);
+        letter-spacing: -0.033em;
+        line-height: 1.18;
+        margin-bottom: 9px;
+      }
+      .badge {
+        background: #c7362c;
+        display: grid;
+        place-content: center;
+        width: 44px;
+        height: 46px;
+        border-radius: 4px;
+        font:
+          900 36px/1 Arial,
+          sans-serif;
+      }
+      .small,
+      .counter,
+      #at,
+      nav b {
+        font:
+          600 11px/1.5 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .small,
+      .counter {
+        color: var(--dim);
+      }
+      .tools {
+        gap: 14px;
+      }
+      .counter {
+        gap: 6px;
+        font-size: 13px;
+      }
+      .counter strong {
+        color: var(--mint);
+      }
+      button,
+      a {
+        font: inherit;
+        font-weight: 550;
+        color: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button {
+        padding: 8px 13px;
+        background: none;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      button:hover {
+        background: #263533;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--mint);
+        outline-offset: 2px;
+      }
+      button[aria-pressed='true'] {
+        background: var(--mint);
+        color: #142317;
+        border-color: var(--mint);
+      }
+      .tools button {
+        height: 39px;
+        font-size: 19px;
+        line-height: 1.1;
+      }
+      article {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 252px;
+        gap: 22px;
+        padding: 20px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      section {
+        min-width: 0;
+      }
+      #frame {
+        position: relative;
+        aspect-ratio: 16/9;
+        overflow: hidden;
+        border-radius: 8px;
+        --cut: 29%;
+        background: #202a2b;
+        isolation: isolate;
+      }
+      img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      #before {
+        clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+      }
+      #slider {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        cursor: ew-resize;
+        z-index: 3;
+        touch-action: pan-y;
+      }
+      #bar {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        width: 2px;
+        background: #fff;
+        left: var(--cut);
+        transform: translateX(-1px);
+        pointer-events: none;
+        box-shadow: 0 0 4px #0006;
+      }
+      #bar span {
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        padding: 3px 6px 6px;
+        font: bold 22px/1 system-ui;
+        letter-spacing: 1px;
+        border-radius: 30px;
+        color: #152122;
+        background: var(--paper);
+        box-shadow: 0 1px 8px #10151866;
+        white-space: nowrap;
+      }
+      #slider:focus-visible + #bar span {
+        outline: 3px solid var(--mint);
+      }
+      #frame b {
+        position: absolute;
+        top: 14px;
+        border-radius: 4px;
+        background: #111b1de8;
+        padding: 5px 10px;
+        color: white;
+      }
+      #old {
+        left: 14px;
+      }
+      #new {
+        right: 14px;
+      }
+      .switch {
+        gap: 6px;
+        margin-top: 13px;
+      }
+      .switch button {
+        font-size: 13px;
+      }
+      .switch .hint {
+        margin-left: auto;
+      }
+      nav {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+      }
+      nav button {
+        border: 0;
+        font-size: 14px;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 8px 9px;
+        line-height: 1.38;
+      }
+      nav b {
+        font-size: 10px;
+        opacity: 0.7;
+      }
+      nav .small {
+        padding: 0 8px 8px;
+      }
+      .caption {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) minmax(220px, 1.45fr) auto;
+        gap: 22px;
+        align-items: center;
+        padding: 22px 0;
+      }
+      #at {
+        color: var(--mint);
+      }
+      #note {
+        color: #d3dbd9;
+        max-width: 62ch;
+      }
+      #link {
+        text-decoration: none;
+        color: var(--paper);
+        padding: 10px 13px;
+        border-radius: 7px;
+        border: 1px solid #485958;
+        font-size: 14px;
+      }
+      #link:hover {
+        border-color: var(--mint);
+      }
+      #date {
+        display: block;
+        font-size: 12px;
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .credit {
+        gap: 16px;
+        font-size: 12px;
+        color: var(--dim);
+        padding-top: 13px;
+        border-top: 1px solid var(--line);
+      }
+      .credit a {
+        margin-left: auto;
+        white-space: nowrap;
+      }
+      @media (max-width: 1150px) {
+        article {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 5px;
+        }
+        nav button {
+          border: 1px solid var(--line);
+          font-size: 13px;
+          gap: 6px;
+        }
+        nav .small {
+          display: none;
+        }
+      }
+      @media (max-width: 770px) {
+        main {
+          width: 92%;
+        }
+        header {
+          padding: 16px 0;
+          gap: 5px;
+        }
+        .badge {
+          font-size: 26px;
+          width: 30px;
+          height: 35px;
+        }
+        .small {
+          font-size: 9px;
+        }
+        .brand,
+        .tools {
+          gap: 7px;
+        }
+        .counter {
+          font-size: 11px;
+          gap: 2px;
+        }
+        .tools button {
+          padding: 5px 9px;
+          height: 33px;
+        }
+        article {
+          padding: 12px 0;
+          gap: 14px;
+        }
+        #frame {
+          border-radius: 4px;
+        }
+        #frame b {
+          top: 7px;
+          font-size: 9px;
+          padding: 4px 7px;
+        }
+        #old {
+          left: 6px;
+        }
+        #new {
+          right: 6px;
+        }
+        #bar span {
+          font-size: 17px;
+        }
+        .switch {
+          margin-top: 9px;
+        }
+        .switch button {
+          flex: 1;
+          font-size: 12px;
+          padding: 8px 6px;
+        }
+        .hint {
+          display: none;
+        }
+        nav {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          padding: 3px 0 8px;
+          min-width: 0;
+        }
+        nav button {
+          white-space: nowrap;
+        }
+        .caption {
+          grid-template-columns: 1fr;
+          gap: 10px;
+          padding: 16px 0;
+        }
+        h2 {
+          font-size: 24px;
+          margin-bottom: 4px;
+        }
+        #note {
+          font-size: 14px;
+        }
+        #link {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .credit {
+          display: block;
+        }
+        .credit a {
+          display: block;
+          margin-top: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <span class="badge" aria-hidden="true">T</span>
+          <div>
+            <div class="small">Bayline / San Francisco</div>
+            <h1>Dogpatch</h1>
+          </div>
+        </div>
+        <div class="tools">
+          <div class="counter"><strong id="count">01</strong> / 14</div>
+          <button id="prev" aria-label="Previous location">←</button
+          ><button id="next" aria-label="Next location">→</button>
+        </div>
+      </header>
+      <article>
+        <section aria-label="Compare game renders">
+          <div id="frame">
+            <img id="after" alt="New game render" /><img id="before" alt="Previous game render" />
+            <b class="small" id="old">Before</b><b class="small" id="new">After</b>
+            <input
+              type="range"
+              id="slider"
+              min="0"
+              max="100"
+              value="29"
+              aria-label="Percentage of original view shown"
+            />
+            <div id="bar"><span>‹ ›</span></div>
+          </div>
+          <div class="switch">
+            <button data-cut="100">Before</button><button data-cut="50" id="center">Split</button
+            ><button data-cut="0">After</button>
+            <span class="small hint">Drag to compare</span>
+          </div>
+        </section>
+        <nav aria-label="Locations"><div class="small">Along the waterfront</div></nav>
+      </article>
+      <div class="caption" aria-live="polite">
+        <div>
+          <h2 id="name"></h2>
+          <div id="at"></div>
+        </div>
+        <p id="note"></p>
+        <a id="link" target="_blank" rel="noopener noreferrer">Open panorama ↗<span id="date"></span></a>
+      </div>
+      <div class="credit">
+        Both images are from Bayline with the same camera settings. The panorama opens in Google Maps. Imagery
+        and capture dates can change. <a href="README.md">Reference notes ↗</a>
+      </div>
+    </main>
+    <script>
+      const places = [
+        {
+          key: 'saloon',
+          name: 'Dogpatch Saloon',
+          at: 'Third & 22nd',
+          note: 'Black fascia wraps the clipped entrance. The red tile edge, paired sashes and projecting sign follow the corner above it.',
+          date: 'Sep 2026',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.757945%2C-122.388315&heading=302&pitch=5&fov=85',
+        },
+        {
+          key: 'factory',
+          name: 'American Industrial Center',
+          at: '2495 Third',
+          note: 'The cream concrete grid breaks into narrow lights at the end bays. Look for the diamonds above the red brick and the loading doors along 22nd.',
+          date: 'Sep 2026',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.757945%2C-122.388315&heading=58&pitch=5&fov=85',
+        },
+        {
+          key: 'shops',
+          name: 'Giuliana’s & Reno’s',
+          at: '728–732 22nd',
+          note: 'A narrow fire escape, striped canopy and sidewalk tables share one building. The older panorama shows the previous Just For You name.',
+          date: 'Mar 2019',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.757909%2C-122.388927&heading=342&pitch=9&fov=105',
+        },
+        {
+          key: 'church',
+          name: 'Saint Stephen Baptist Church',
+          at: 'Tennessee & 22nd',
+          note: 'The red foundation steps down the hill. A faceted white tower sits at the intersection with a cross above the peak.',
+          date: 'Nov 2016',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.757891%2C-122.389279&heading=306&pitch=7&fov=94',
+        },
+        {
+          key: 'piccino',
+          name: 'Piccino',
+          at: '1001 Minnesota',
+          note: 'Yellow clapboards turn the corner below two projecting bays. The pitched roof faces 22nd, with tables along Minnesota.',
+          date: 'Mar 2019',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.757828%2C-122.390221&heading=124&pitch=6&fov=89',
+        },
+        {
+          key: 'cottages',
+          name: 'Pelton Cottages',
+          at: 'Tennessee Street',
+          note: 'Narrow front steps alternate with low basement windows. The gables, porch rails and paint change from house to house.',
+          date: 'Feb 2025',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.759045%2C-122.389347&heading=287&pitch=5&fov=98',
+        },
+        {
+          key: 'sea',
+          name: 'The Sea Star',
+          at: 'Third & 20th',
+          note: 'Look for black window trim above the arched doorway. Wooly Pig turns the corner, followed by the hanging Third Rail sign.',
+          date: 'Feb 2025',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.760486%2C-122.388564&heading=49&pitch=6&fov=92',
+        },
+        {
+          key: 'bake',
+          name: 'Neighbor Bakehouse',
+          at: '2343 Third',
+          note: 'The bakery sits back from Long Bridge Pizza. Cream pilasters and larger factory windows mark the change in buildings.',
+          date: 'Sep 2026',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.759495%2C-122.388428&heading=65&pitch=8&fov=104',
+        },
+        {
+          key: 'station',
+          name: '20th Street station',
+          at: 'T Third',
+          note: 'The ringed planet, green signs and sloped yellow platform edge sit between the track and traffic. The game camera looks back along the platform.',
+          date: 'Sep 2026',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.761072%2C-122.388587&heading=151&pitch=3&fov=80',
+        },
+        {
+          key: 'rh',
+          name: 'RH San Francisco',
+          at: 'Pier 70 · Building 101',
+          note: 'The arched entry faces the junction diagonally. The window spacing, stone columns and projecting cornice carry around both street fronts.',
+          date: 'Sep 2026',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.760549%2C-122.387554&heading=36&pitch=12&fov=97',
+        },
+        {
+          key: 'iron',
+          name: 'Union Iron Works',
+          at: 'Pier 70 · Machine Shop',
+          note: 'The pale central arch interrupts the long run of brick and iron windows. Read the full company name along the cornice.',
+          date: 'Sep 2026',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.760657%2C-122.385784&heading=117&pitch=9&fov=95',
+        },
+        {
+          key: 'project',
+          name: 'Minnesota Street Project',
+          at: '1275 Minnesota',
+          note: 'Two gables frame a single painted address. The original high windows interrupt the lettering above the red umbrellas.',
+          date: 'Sep 2026',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.754242%2C-122.389881&heading=67&pitch=5&fov=104',
+        },
+        {
+          key: 'cove',
+          name: 'Crane Cove Park',
+          at: 'Slip 4',
+          note: 'Follow the rails down the launch apron toward the portal crane. The warehouse lettering faces the water. The reference is a park panorama by Niall Kennedy.',
+          date: 'Oct 2020',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.7623324%2C-122.3871709&heading=22&pitch=8&fov=90',
+        },
+        {
+          key: 'train',
+          name: '23rd Street station',
+          at: 'T Third',
+          note: 'Offset platforms flank the two rails. The cobalt and lime panels across Third follow the apartment frontage north of 23rd.',
+          date: 'Feb 2025',
+          url: 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.755387%2C-122.388020&heading=352&pitch=3&fov=78',
+        },
+      ]
+      const el = (id) => document.getElementById(id)
+      const nav = document.querySelector('nav')
+      const id = (n) => String(n + 1).padStart(2, '0')
+      const slider = el('slider')
+      const controls = [...document.querySelectorAll('[data-cut]')]
+      let index = 0
+      function reveal() {
+        const cut = Number(slider.value)
+        el('frame').style.setProperty('--cut', cut + '%')
+        el('old').hidden = cut < 22
+        el('new').hidden = cut > 78
+        el('bar').hidden = cut === 0 || cut === 100
+        for (const b of controls)
+          b.setAttribute(
+            'aria-pressed',
+            b.id === 'center' ? cut > 0 && cut < 100 : cut === Number(b.dataset.cut),
+          )
+      }
+      const tabs = places.map(({ name }, i) => {
+        const btn = document.createElement('button')
+        const number = document.createElement('b')
+        number.textContent = id(i)
+        btn.append(number, name)
+        btn.onclick = () => openView(i)
+        nav.append(btn)
+        return btn
+      })
+      function openView(i) {
+        index = (i + places.length) % places.length
+        const { name, key, at, note, date, url } = places[index]
+        for (const part of ['before', 'after']) {
+          el(part).src = part + '/' + key + '.jpg'
+          el(part).alt = name + ' in Bayline ' + part + ' the Dogpatch update'
+        }
+        el('count').textContent = id(index)
+        el('name').textContent = name
+        el('note').textContent = note
+        el('at').textContent = at
+        el('date').textContent = date + ' reference'
+        el('link').href = url
+        tabs.forEach((b, j) => b.setAttribute('aria-pressed', j === index))
+        if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = tabs[index].offsetLeft - nav.offsetLeft - 12
+      }
+      slider.oninput = reveal
+      for (const b of controls)
+        b.onclick = () => {
+          slider.value = b.dataset.cut
+          reveal()
+        }
+      el('prev').onclick = () => openView(index - 1)
+      el('next').onclick = () => openView(index + 1)
+      openView(0)
+      reveal()
+    </script>
+  </body>
+</html>

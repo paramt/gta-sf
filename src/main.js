@@ -49,6 +49,7 @@ async function main() {
   const arrivals = new Map([
     ['north-beach', 'North Beach'],
     ['chinatown', 'Chinatown'],
+    ['dogpatch', 'Dogpatch'],
   ])
   const arrival = arrivals.get(import.meta.env.MODE) || arrivals.get(location.hash.slice(1))
   const audio = new AudioBus(),

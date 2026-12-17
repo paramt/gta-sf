@@ -40,7 +40,7 @@ export class Game {
       best: {},
       mute: false,
       carRadio: true,
-      night: arrival ? 2 : 0,
+      night: arrival && arrival !== 'Dogpatch' ? 2 : 0,
       weather: arrival === 'Chinatown' ? 2 : 0,
     }
     try {

@@ -5,7 +5,10 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { assets, contact } from './visuals.js'
 
 const { clamp, damp } = T.MathUtils
-const streetSoundOnly = import.meta.env?.MODE === 'north-beach' || import.meta.env?.MODE === 'chinatown'
+const streetSoundOnly =
+  import.meta.env?.MODE === 'dogpatch' ||
+  import.meta.env?.MODE === 'north-beach' ||
+  import.meta.env?.MODE === 'chinatown'
 const pi = Math.PI
 const tau = 2 * pi
 const names = ['left', 'up', 'down', 'right']

@@ -8,6 +8,14 @@ Choose **Esc → Graphics** to change the rendering preset. **Max FPS** is the d
 
 ![Russian Hill looking north along Hyde Street](docs/russian-hill.jpg)
 
+## Dogpatch
+
+Open **Bayline-Dogpatch.html** on 22nd Street, facing Dogpatch Saloon across the T Third tracks. Press **P → Explore Dogpatch** to visit 22 stops, including the Pelton cottages, Crane Cove Park, Pier 70 and Minnesota Street Project. **Walk here** takes you to the sidewalk. Use **M → Travel → Dogpatch** from elsewhere in the city or append `#dogpatch` to the development URL.
+
+Run `npm run dogpatch` to build the offline edition. [Compare fourteen matched views](docs/dogpatch/index.html) or [browse the street references and capture notes](docs/dogpatch/README.md).
+
+![Dogpatch Saloon at Third Street and 22nd](docs/dogpatch/after/saloon.jpg)
+
 ## Chinatown
 
 Open **Bayline-Chinatown.html** for the Grant Avenue start. A fresh profile opens on a rainy night. Press **P → Explore Chinatown** to visit twelve viewpoints. Use the arrows or **[** and **]** to move between them, then choose **Walk here** to step onto the street in first person.
@@ -185,6 +193,7 @@ Use a current Node.js release, npm, and a WebGL 2 browser. Models and compiled c
 | `npm run dev` | Local development server |
 | `npm run build` | Static site in dist |
 | `npm run north-beach` | Standalone North Beach edition in Bayline-North-Beach.html |
+| `npm run dogpatch` | Standalone Dogpatch edition in Bayline-Dogpatch.html |
 | `npm run chinatown` | Standalone Chinatown edition in Bayline-Chinatown.html |
 | `npm run offline` | Rebuild and package the standalone HTML |
 | `npm run streets` | Create Bayline-Streets.html with all map data and no radio recording |

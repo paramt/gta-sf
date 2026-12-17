@@ -136,6 +136,7 @@ export function readStock(visit) {
     }
     if (id === 7164 || id === 8475) gateSetback(b)
     if (id === 664) separateFootbridge(b)
+    if (id === 113 || id === 429 || id === 334) shipyardWall(b)
     if (name && !names.has(name)) {
       knownPlaces.push(b)
       names.add(name)
@@ -143,6 +144,26 @@ export function readStock(visit) {
     visit(b)
   }
   if (at !== f.byteLength) throw new Error('Building stream size mismatch')
+}
+
+// The old roof surveys include annexes across 21st, 22nd and Georgia.
+// Trim the mesh, map and collision rings to the newer OSM wall lines
+// (257341252, 257340314 and 274340718). Keep the packed data intact.
+function shipyardWall(b) {
+  const vertices = new Float64Array(b.nv * 2)
+  for (let i = 0; i < b.nv; i++) {
+    const x = gx(b, i),
+      z = gz(b, i)
+    if (b.id === 334) {
+      vertices[i * 2] = Math.max(x, (z < 948 ? 4858.61 : 4845.2) + (z - 954.05) * 0.076)
+      vertices[i * 2 + 1] = z
+      continue
+    }
+    const south = b.id === 113 ? 730.39 + (4949.46 - x) * 0.084 : 614.14 + (4726.26 - x) * 0.084
+    vertices[i * 2] = x
+    vertices[i * 2 + 1] = Math.min(z, south)
+  }
+  b.court = vertices
 }
 
 // In the height survey the pedestrian bridge across Kearny shares the

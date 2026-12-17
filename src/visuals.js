@@ -15,6 +15,7 @@ import { northPark } from './northPark.js'
 import { northRetail } from './northRetail.js'
 import { northCrowds } from './northCrowds.js'
 import { northStages } from './northStage.js'
+import { dogpatch } from './dogpatch.js'
 import { ctGate } from './ctGate.js'
 import { ctTowers } from './ctTowers.js'
 import { ctRetail } from './ctRetail.js'
@@ -32,7 +33,7 @@ export async function preload(progress) {
     )
   list.push('northchurch', 'northpark', 'northsentinel', 'northtrim')
   list.push('nightwear', 'nightwear-low', 'northcruiser', 'northstage')
-  list.push('ctgate', 'ctstreet', 'cttowers')
+  list.push('ctgate', 'ctstreet', 'cttowers', 'dogpatch')
   const loader = new GLTFLoader()
   let ready = 0
   await Promise.all(
@@ -87,7 +88,9 @@ export function cityscape(scene) {
   const grant = furnishGrant(scene, kit, lots)
   const bands = northStages(scene, assets, lots)
   const nightlife = northCrowds(scene, assets, lots, bands.stages)
+  const patch = dogpatch(scene, assets, lots)
   const local = [
+    patch.update,
     ctGate(scene, assets, lots),
     ctTowers(scene, assets, lots),
     chinaMarkets(scene, lots, kit),
@@ -130,7 +133,7 @@ export function cityscape(scene) {
   return {
     lots,
     nightlife,
-    blocks: lots.blocks,
+    blocks: patch.blocks,
     cull,
     refreshHome(b) {
       buildings.refresh(b)
