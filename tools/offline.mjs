@@ -36,6 +36,12 @@ page = page.replace(/<link rel="stylesheet" crossorigin href="(.*?)">/, (_, file
   return '<style>' + styles + '</style>'
 })
 page = page.replace('href="/bay.svg"', 'href="data:image/svg+xml;base64,' + encode('/bay.svg') + '"')
+if (streets) page = page.replace('src="/radio/bay-fm.mp3"', '')
+else
+  page = page.replace(
+    'src="/radio/bay-fm.mp3"',
+    'src="data:audio/mpeg;base64,' + encode('/radio/bay-fm.mp3') + '"',
+  )
 let embeds = '<script type="text/plain" id="notices">' + source('/notices.txt') + '</script>'
 for (const id of soundIds) {
   const mp3 = readFileSync('src/sounds/' + id + '.mp3').toString('base64')

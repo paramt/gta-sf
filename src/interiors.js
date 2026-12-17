@@ -5,13 +5,14 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { assets, contact } from './visuals.js'
 
 const { clamp, damp } = T.MathUtils
+const streetSoundOnly = import.meta.env?.MODE === 'north-beach' || import.meta.env?.MODE === 'chinatown'
 const pi = Math.PI
 const tau = 2 * pi
 const names = ['left', 'up', 'down', 'right']
 const letters = ['A', 'W', 'S', 'D']
 const arrows = ['←', '↑', '↓', '→']
 const intro = {
-  diner: 'Work a shift at the counter or browse the jukebox',
+  diner: 'Work a shift at the counter or play the jukebox',
   club: 'Join the dance floor or head to the DJ booth',
   gallery: 'Inspect all six prints for a collector bonus',
   penthouse: 'Look through the telescope or change the hour at the bar',
@@ -23,11 +24,11 @@ const labels = {
   orbit: 'Play Orbit',
   dj: 'Play a DJ set',
   coffee: 'Start a diner shift',
-  jukebox: 'Browse the jukebox',
+  jukebox: 'Play the jukebox',
   paint: 'Customize the Comet GT',
   inspect: 'Inspect the showcase car',
   time: 'Change time of day',
-  records: 'Browse records',
+  records: 'Play a record',
   view: 'Use the telescope',
   exit: 'Exit to street',
 }
@@ -40,7 +41,7 @@ const regulars = {
     [-2.58, 3.16],
     [
       'Those tickets come in fast. Tap the highlighted letter first.',
-      'Take a look at the jukebox. Last booth by the entrance.',
+      'The jukebox still works. Last booth by the entrance.',
     ],
   ],
   arcade: [
@@ -1245,6 +1246,27 @@ function focus(zone, room, camera, g, age) {
   }
 }
 
+// Each venue's score is sequenced against the game clock so pause freezes
+// the beat and the animations together. All sounds respect the main mixer.
+function music(g, id, song, step) {
+  if (!g.sound.ctx || g.profile.mute || song < 0) return
+  const pulse = id === 'club' || id === 'arcade'
+  const root = [
+    [110, 138.59, 146.83, 164.81],
+    [98, 116.54, 146.83, 130.81],
+    [130.81, 110, 146.83, 98],
+  ][song][Math.floor(step / 16) % 4]
+  const level = pulse ? 0.084 : 0.057
+  if (step % 8 === 0) for (const r of [1, 1.5, 2, 2.38]) note(g, root * r, 1.14, level * 0.27, 'triangle')
+  if (step % 4 === 0) note(g, root * 0.5, 0.46, level * 1.43, 'triangle')
+  if (step % 4 === 2) note(g, 6100, 0.069, 0.012, 'sine', 1700)
+  if (pulse && !(step % 4)) note(g, 151, 0.31, 0.132, 'sine', 42)
+  if (step % 2 === 1) {
+    const interval = [2, 0, 3, 4, 0, 3.56, 3, 2.36][((step >> 1) + song * 2) % 8]
+    if (interval) note(g, root * interval, 0.27, level * 0.57, pulse ? 'triangle' : 'sine')
+  }
+}
+
 export function createInteriors() {
   const scene = new T.Scene()
   scene.background = new T.Color(0xffc389)
@@ -1288,7 +1310,7 @@ export function createInteriors() {
     g.profile.roomBest ??= {}
     g.profile.artSeen ??= []
     activeTime = age = nextStep = beat = 0
-    song = id === 'club' ? 1 : id === 'arcade' ? 0 : -1
+    song = streetSoundOnly ? -1 : id === 'club' ? 1 : id === 'arcade' ? 0 : -1
     focused = task = null
     zone = nearest(p, room.layout)
     g.notify(intro[id], 4)
@@ -1326,10 +1348,11 @@ export function createInteriors() {
       return
     }
     if (kind === 'records' || kind === 'jukebox') {
+    if (streetSoundOnly) return g.notify('Music unavailable in this edition', 2)
       song = song === 2 ? -1 : song + 1
       nextStep = age
       beat = 0
-      g.notify(song < 0 ? 'End of list' : ['Polk Street Swing', 'Late Check-out', 'Summer Fog'][song], 2.4)
+      g.notify(song < 0 ? 'Music off' : ['Polk Street Swing', 'Late Check-out', 'Summer Fog'][song], 2.4)
       g.sound.effect('up')
       return
     }
@@ -1360,7 +1383,8 @@ export function createInteriors() {
 
   function tick(dt, keys, g) {
     age += dt
-    if (age >= nextStep) {
+    if (!streetSoundOnly && age >= nextStep) {
+      if (!task || task.kind !== 'dj') music(g, room.id, song, beat)
       nextStep += room.id === 'club' ? 0.125 : 0.157
       beat++
     }
@@ -1459,7 +1483,7 @@ export function createInteriors() {
       if (kind === 'chat') return 'Talk to ' + room.regular.name
       if (kind === 'art') return 'Inspect ' + prints[zone[4]]
       if ((kind === 'records' || kind === 'jukebox') && song >= 0)
-        return song === 2 ? 'Back to list' : 'Next title'
+        return song === 2 ? 'Stop music' : 'Next track'
       return labels[kind] || ''
     },
   }

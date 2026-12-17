@@ -216,6 +216,7 @@ function menu(g) {
     }
     presets('Time of day', 'night', ['Day', 'Sunset', 'Night'])
     presets('Weather', 'weather', ['Clear', 'Fog', 'Rain'])
+    presets('Graphics', 'graphics', ['Max FPS', 'Balanced', 'Quality'])
     option('Camera', ['Chase', 'Wide', 'Close', 'Driver'][g.view], () => (g.view = (g.view + 1) % 4))
     option('Return to road', 'R', () => {
       g.recover()

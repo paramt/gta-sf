@@ -1,4 +1,6 @@
 import { districtLight, sunAtlas } from './sunlight.js'
+import { streetView } from './instances.js'
+import { refreshDue } from './graphics.js'
 import { streetLightMap, streetLightOrigin, streetLightGLSL } from './streetLights.js'
 import * as T from 'three'
 import { heights, ground as terrainHeight } from './city.js'
@@ -756,7 +758,7 @@ function grade(uniforms, assets, lamps) {
     'return mix( 1.0, shadow, shadowIntensity );',
     'return mix(1.,shadow,shadowIntensity*(1.-smoothstep(.346,.497,max(abs(shadowCoord.x-.5),abs(shadowCoord.y-.5)))));',
   )
-  const crossings = new WeakSet()
+  const prepared = new WeakMap()
   const seen = new WeakSet()
   const monument = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const branches = new T.MeshLambertMaterial({
@@ -878,7 +880,7 @@ function grade(uniforms, assets, lamps) {
     m.needsUpdate = true
   }
   return (obj) => {
-    if (!obj.isMesh) return
+    if (!obj.isMesh || prepared.get(obj) === obj.material) return
     if (
       obj.geometry.attributes.section ||
       obj.geometry.attributes._arch ||
@@ -888,8 +890,6 @@ function grade(uniforms, assets, lamps) {
       obj.layers.enable(6)
     if (Array.isArray(obj.material)) obj.material.forEach((m) => material(m))
     else if (obj.geometry === assets.bridge?.geometry || obj.geometry === assets.bayBridge?.geometry) {
-      if (crossings.has(obj)) return
-      crossings.add(obj)
       const goldenGate = obj.geometry === assets.bridge?.geometry
       obj.material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
       obj.customDepthMaterial = bridgeDepth()
@@ -906,6 +906,7 @@ function grade(uniforms, assets, lamps) {
       }
       material(obj.material)
     }
+    prepared.set(obj, obj.material)
   }
 }
 
@@ -919,6 +920,9 @@ function lerpPalette(dest, palette, v) {
 }
 
 export function environment(scene, renderer, assets) {
+  // The city root stays at the origin. All passes see the same transforms,
+  // including the six views rendered on arrival at a new location.
+  scene.matrixWorldAutoUpdate = false
   const sun = new T.DirectionalLight()
   const ambient = new T.HemisphereLight()
   const texel = 144 / 2048
@@ -966,15 +970,22 @@ export function environment(scene, renderer, assets) {
   }
   skyAndSea(scene, assets, uniforms)
   const lamps = []
-  const process = grade(uniforms, assets, lamps)
+  const prepare = grade(uniforms, assets, lamps)
+  const view = streetView()
+  let currentView
+  function process(obj) {
+    prepare(obj)
+    obj.updateView?.(currentView)
+  }
   scene.fog = new T.FogExp2(0xd1dee8, 0.00023)
   let mode = null,
-    lastTime = 0
+    lastTime = 0,
+    lastShadow = -Infinity
   const frameSize = new T.Vector2()
   const center = new T.Vector3(),
     right = new T.Vector3(),
     up = new T.Vector3()
-  return function update(p, t, night, camera, photoDt) {
+  return function update(p, t, night, camera, graphics, photoDt) {
     const goal = Math.min(2, Math.max(0, Number(night) || 0))
     const dt = photoDt ?? Math.max(0, Math.min(0.16, t - lastTime))
     lastTime = t
@@ -1000,6 +1011,7 @@ export function environment(scene, renderer, assets) {
     // Stabilize the shadow atlas on the light's texel grid rather than snapping
     // world coordinates. Changes in viewing direction do not rotate shadows.
     camera.getWorldDirection(center)
+    currentView = view(camera)
     center.multiplyScalar(23)
     center.x += p.x
     center.y += p.y
@@ -1012,9 +1024,20 @@ export function environment(scene, renderer, assets) {
     }
     snap(right)
     snap(up)
+    // Keep the previous shadow projection between refreshes. Rebuild it
+    // immediately on travel or a large change in camera direction.
+    sun.shadow.autoUpdate =
+      refreshDue(t, lastShadow, graphics.shadowHz) ||
+      sun.target.position.distanceToSquared(center) > 6 ** 2
+    if (sun.shadow.autoUpdate) lastShadow = t
     sun.target.position.copy(center)
     sun.position.copy(center).addScaledVector(direction, 338)
-    scene.traverseVisible(process)
+    for (const obj of scene.children) {
+      if (!obj.visible) continue
+      obj.updateMatrixWorld()
+      if (obj.children.length) obj.traverseVisible(process)
+      else process(obj)
+    }
     longShadows.update(p, direction, mode)
     for (const update of lamps) update()
   }

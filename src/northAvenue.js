@@ -1,6 +1,7 @@
 // The diagonal avenue gets its own tricolour standards, vertical silk banners
 // and suspended lamps. Positions come from the imported street intersections.
 import * as T from 'three'
+import { StreetInstances } from './instances.js'
 import { roads, roadDist, ground, sidewalkRise, inNorthBeach, seedRandom, cornerSetback } from './city.js'
 import { curbCuts, inDriveway } from './curbCuts.js'
 import { pool } from './streetLights.js'
@@ -502,7 +503,7 @@ export function northAvenue(scene) {
   const pairs = standards()
   const posts = pairs.flat()
   const instances = (source, title) => {
-    const mesh = new T.InstancedMesh(source.geometry, source.material, posts.length)
+    const mesh = new StreetInstances(source.geometry, source.material, posts.length)
     mesh.name = title
     mesh.castShadow = mesh.receiveShadow = true
     mesh.layers.set(3)

@@ -1,6 +1,7 @@
 // The upper suspension points follow the block grade, while every hanging
 // light hangs along gravity. The same cable curve drives the wire and bulbs.
 import * as T from 'three'
+import { StreetInstances } from './instances.js'
 import {
   ground,
   sidewalkRise,
@@ -207,7 +208,7 @@ export function streetKit(scene, assets) {
     for (const [name, { items, fine, casts }] of objects) {
       const geometry = assets.ctstreet.getObjectByName(name).geometry
       const wind = name === 'Silk' || name === 'SilkFar' || name === 'Fringe'
-      const mesh = new T.InstancedMesh(geometry, wind ? hanging : material, items.length)
+      const mesh = new StreetInstances(geometry, wind ? hanging : material, items.length)
       mesh.name = 'Chinatown • ' + name
       mesh.castShadow = casts
       mesh.receiveShadow = true

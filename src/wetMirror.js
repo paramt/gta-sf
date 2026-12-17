@@ -2,6 +2,7 @@
 // drifts through storefronts within a few metres on San Francisco's hills.
 import * as T from 'three'
 import { ground, clamp } from './city.js'
+import { refreshDue } from './graphics.js'
 
 export function wetMirror(renderer, type) {
   const target = new T.WebGLRenderTarget(1, 1, {
@@ -11,19 +12,25 @@ export function wetMirror(renderer, type) {
   })
   const mirror = new T.PerspectiveCamera(55, 1, 0.16, 320)
   mirror.layers.enable(5) // moving actors, including the player's car
+  mirror.layers.enable(7)
   const eye = new T.Vector3()
   const forward = new T.Vector3()
+  const aim = new T.Vector3()
   const grade = new T.Plane()
   const viewPlane = new T.Plane()
   const clip = new T.Vector4()
   const corner = new T.Vector4()
+  const lastEye = new T.Vector3()
+  const lastDirection = new T.Vector3()
+  const projection = new T.Matrix4()
+  let captured = -Infinity
   const uniforms = {
     pavement: { value: target.texture },
     mirrorProject: { value: new T.Matrix4() },
     mirrorPlane: { value: new T.Vector4() },
     mirrorWeight: { value: 0 },
   }
-  function draw(scene, camera, size, rain) {
+  function draw(scene, camera, size, rain, time = 0, hz) {
     uniforms.mirrorWeight.value = 0
     if (rain < 0.018) return
     camera.getWorldPosition(eye)
@@ -45,10 +52,27 @@ export function wetMirror(renderer, type) {
     if (height < 0.12 || height > 15) return
     viewPlane.copy(grade).applyMatrix4(camera.matrixWorldInverse)
     uniforms.mirrorPlane.value.set(...viewPlane.normal, viewPlane.constant)
+    const weight = clamp((665 - distance) / 95, 0, 1) * clamp((15 - height) / 6, 0, 1)
+    const scale = Math.min(0.54, 768 / size.x)
+    const width = Math.ceil(scale * size.x),
+      rows = Math.ceil(scale * size.y)
+    // During small camera movements, reproject the previous street view
+    // into the current frame so the pavement doesn't slide with the car.
+    if (
+      !refreshDue(time, captured, hz) &&
+      width === target.width &&
+      rows === target.height &&
+      lastEye.distanceToSquared(eye) < 0.75 ** 2 &&
+      lastDirection.dot(forward) > 0.998
+    ) {
+      uniforms.mirrorProject.value.multiplyMatrices(projection, camera.matrixWorld)
+      uniforms.mirrorWeight.value = weight
+      return
+    }
 
     mirror.position.copy(eye).addScaledVector(n, -2 * height)
     mirror.up.set(0, 1, 0).applyQuaternion(camera.quaternion).reflect(n)
-    mirror.lookAt(forward.reflect(n).add(mirror.position))
+    mirror.lookAt(aim.copy(forward).reflect(n).add(mirror.position))
     mirror.fov = camera.fov + 7
     mirror.aspect = camera.aspect
     mirror.updateMatrixWorld()
@@ -63,18 +87,19 @@ export function wetMirror(renderer, type) {
     // The photo camera can tilt far enough to see only sky, leaving no
     // valid far corner on the reflective side of the plane.
     if (span <= 0.001) return
-    uniforms.mirrorWeight.value = clamp((665 - distance) / 95, 0, 1) * clamp((15 - height) / 6, 0, 1)
+    uniforms.mirrorWeight.value = weight
     clip.multiplyScalar(2 / span)
     m[2] = clip.x
     m[6] = clip.y
     m[10] = clip.z + 1
     m[14] = clip.w
     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
-    uniforms.mirrorProject.value
-      .multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)
-      .multiply(camera.matrixWorld)
-    const scale = Math.min(0.54, 768 / size.x)
-    target.setSize(Math.ceil(scale * size.x), Math.ceil(scale * size.y))
+    projection.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)
+    uniforms.mirrorProject.value.multiplyMatrices(projection, camera.matrixWorld)
+    lastEye.copy(eye)
+    lastDirection.copy(forward)
+    captured = time
+    target.setSize(width, rows)
     const shadows = renderer.shadowMap.autoUpdate
     renderer.shadowMap.autoUpdate = false
     try {

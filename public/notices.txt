@@ -628,3 +628,11 @@ North Beach street music
     https://www.kelleemaize.com/music
 
   Crowd, claps and table sounds synthesized separately in tools/sidewalk.mjs.
+
+98.3 Bay FM
+  Fictional news, ads and interviews written for Bayline. All are satire.
+  "Here Comes Another Bubble" v1.1 performed by The Richter Scales.
+  Lyrics and arrangement by Matt Hempey, based on Billy Joel's
+  "We Didn't Start the Fire". https://www.youtube.com/watch?v=I6IQ_FOCE6I
+  Other music, voices and sound effects generated with ElevenLabs. Stock voice
+  performances portray the guests. No recordings of the named people are used.

@@ -1,4 +1,5 @@
 import { pool } from './streetLights.js'
+import { StreetInstances } from './instances.js'
 import { icons as placeIcons } from './icons.js'
 import * as T from 'three'
 import {
@@ -127,22 +128,33 @@ function landmarks(scene, assets, collider, text) {
   }
   const random = seedRandom(1210)
   const boats = []
+  const hull = assets.sailboat.geometry
+  const fleet = new T.BatchedMesh(174, hull.attributes.position.count, hull.index.count, base)
+  fleet.name = 'sailboat'
+  fleet.sortObjects = fleet.frustumCulled = false
+  fleet.castShadow = fleet.receiveShadow = true
+  const model = fleet.addGeometry(hull)
+  scene.add(fleet)
   for (let i = 0; i < 174; i++) {
     const x = random() * 12300 - 5600,
       z = -1575 - random() * 6340
     if (ground(x, z) > -4) continue
-    const b = place('sailboat', x, z, random() * Math.PI * 2, 0.18, 1 + random() * 0.93)
-    boats.push({ b, x, z, phase: random() * 7 })
+    const b = new T.Object3D()
+    b.rotation.y = random() * Math.PI * 2
+    b.scale.setScalar(1 + random() * 0.93)
+    boats.push({ b, x, z, phase: random() * 7, id: fleet.addInstance(model) })
   }
   return (t) => {
     sails.rotation.z = -t * 0.4
-    for (const { b, x, z, phase } of boats) {
+    for (const { b, x, z, phase, id } of boats) {
       b.position.set(
         x + Math.sin(t * 0.009 + phase) * 69,
         0.03 + 0.18 * Math.sin(t * 2.3 + phase),
         z + Math.sin(t * 0.015 + phase) * 44,
       )
       b.rotation.z = 0.104 * Math.sin(t * 1.7 + phase)
+      b.updateMatrix()
+      fleet.setMatrixAt(id, b.matrix)
     }
   }
 }
@@ -249,7 +261,7 @@ export function streetscape(scene, assets, collider) {
     let group = groups.get(name)
     if (!group) {
       const limit = name === 'Grove' ? 13900 : name === 'tree' || name === 'cypress' ? 4400 : 920
-      group = new T.InstancedMesh(
+      group = new StreetInstances(
         assets[name].geometry,
         name === 'Grove' ? distantLeaves : name.startsWith('tree') && name.length > 4 ? leaves : material,
         limit,

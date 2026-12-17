@@ -68,7 +68,7 @@ const gather = /* glsl */ `
     }
     light*=.125;
     // Depth-weighted scattering from gaps between trees and buildings.
-    // Evaluate this at half resolution, using the same kernel as the bloom.
+    // Evaluate this at reduced resolution, using the same kernel as the bloom.
     if(sunView.z<-.31&&visibleSun>.01&&moon<.96){
       vec2 sun=.5-.5*sunView.xy/(sunView.z*view);
       vec2 delta=sun-uvp;
@@ -99,6 +99,21 @@ const finish = /* glsl */ `
   uniform mat4 mirrorProject;
   uniform vec4 mirrorPlane;
   uniform float mirrorWeight;
+  // Filter high-contrast diagonals along their tangent in the existing
+  // resolve. This keeps the single-sample path free of a separate AA pass.
+  uniform bool softenEdges;
+  vec3 smoothEdge(vec2 p, vec3 color){
+    float l=luma(texture2D(pixels,p-vec2(texel.x,0.)).rgb);
+    float r=luma(texture2D(pixels,p+vec2(texel.x,0.)).rgb);
+    float t=luma(texture2D(pixels,p+vec2(0.,texel.y)).rgb);
+    float b=luma(texture2D(pixels,p-vec2(0.,texel.y)).rgb);
+    vec2 edge=vec2(t-b,l-r);
+    float span=max(abs(edge.x),abs(edge.y));
+    if(span<max(.035,.24*luma(color)))return color;
+    vec2 along=.74*texel*edge/span;
+    vec3 neighbors=texture2D(pixels,p-along).rgb+texture2D(pixels,p+along).rgb;
+    return mix(color,neighbors*.5,.57);
+  }
   uniform vec3 eye;
   vec3 printFilm(vec3 rgb, vec3 glow, float r){
     // Wide veiling glare, a fine halation ring and a soft toe. A common
@@ -197,7 +212,7 @@ const finish = /* glsl */ `
     float z=-v.z;
     float fog=mist*.014+rain*(hdr?.0038:.006);
     vec4 passColor=texture2D(pixels,p);
-    vec3 c=passColor.rgb;
+    vec3 c=softenEdges?smoothEdge(p,passColor.rgb):passColor.rgb;
     vec2 center=p-vec2(.5,.535);
     float r=length(center);
     float blur=clamp(speed*speed*.041,0.,.063)*smoothstep(.21,.69,r);
@@ -342,7 +357,7 @@ export function optics(renderer) {
   const type = hdr ? T.HalfFloatType : T.UnsignedByteType
   const depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
   const rt = new T.WebGLRenderTarget(1, 1, { type, depthTexture, samples: 2 })
-  const half = new T.WebGLRenderTarget(1, 1, {
+  const layers = new T.WebGLRenderTarget(1, 1, {
     type,
     depthBuffer: false,
     generateMipmaps: hdr,
@@ -356,12 +371,13 @@ export function optics(renderer) {
     asphaltNormal: { value: textures['asphalt-n'] },
     eye: { value: new T.Vector3() },
     hdr: { value: hdr },
+    softenEdges: { value: false },
     pixels: { value: rt.texture },
     film: { value: film.texture },
     aperture: { value: 0 },
     subject: { value: new T.Vector2(0.5, 0.5) },
     zMap: { value: depthTexture },
-    layers: { value: half.texture },
+    layers: { value: layers.texture },
     view: { value: new T.Vector2() },
     texel: { value: new T.Vector2() },
     up: { value: new T.Vector3() },
@@ -387,10 +403,15 @@ export function optics(renderer) {
     resolve = pass(finish),
     focus = pass(lens)
   let last = -1
-  return function render(scene, camera, g, frameDt, rear = false) {
+  return function render(scene, camera, g, frameDt, graphics, rear = false) {
     renderer.getDrawingBufferSize(size)
+    if (rt.samples !== graphics.samples) {
+      rt.dispose()
+      rt.samples = graphics.samples
+    }
     rt.setSize(size.x, size.y)
-    half.setSize(Math.ceil(size.x * 0.5), Math.ceil(size.y * 0.5))
+    const downsample = graphics.samples ? 2 : 3
+    layers.setSize(Math.ceil(size.x / downsample), Math.ceil(size.y / downsample))
     const u = uniforms,
       dt = frameDt ?? (last < 0 ? 5 : g.t - last)
     last = g.t
@@ -398,6 +419,7 @@ export function optics(renderer) {
     u.clipNear.value = camera.near
     u.rollOff.value = 1 - camera.near / camera.far
     u.clock.value = g.t
+    u.softenEdges.value = graphics.samples === 0
     u.speed.value = g.walking || g.photo ? 0 : Math.abs(g.p.v) / 47
     u.mist.value = T.MathUtils.damp(u.mist.value, g.profile.weather === 1 ? 1 : 0, 2.7, dt)
     u.rain.value = T.MathUtils.damp(u.rain.value, g.profile.weather === 2 ? 1 : 0, 2.7, dt)
@@ -408,7 +430,7 @@ export function optics(renderer) {
     u.eye.value.copy(camera.position)
     linearPass.value = hdr
     try {
-      mirror.draw(scene, camera, size, u.rain.value)
+      mirror.draw(scene, camera, size, u.rain.value, g.t, graphics.mirrorHz)
       renderer.setRenderTarget(rt)
       renderer.render(scene, camera)
     } finally {
@@ -418,7 +440,7 @@ export function optics(renderer) {
     u.sunView.value.copy(sunDirection).transformDirection(camera.matrixWorldInverse)
     u.cameraBasis.value.setFromMatrix4(camera.matrixWorld)
     u.windscreen.value = Number(!!g.cockpit && !g.photo && !rear)
-    renderer.setRenderTarget(half)
+    renderer.setRenderTarget(layers)
     ao.render(renderer)
     if (g.photo && g.lens.aperture) {
       film.setSize(size.x, size.y)

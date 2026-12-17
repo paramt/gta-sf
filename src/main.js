@@ -13,6 +13,7 @@ import { createCockpit } from './cockpit.js'
 import { sightline } from './sightline.js'
 import { photoMode } from './photo.js'
 import { optics } from './optics.js'
+import { graphicsFor, pixelRatio } from './graphics.js'
 import { Game } from './game.js'
 import { AudioBus } from './audio.js'
 import { ui, $ } from './ui.js'
@@ -20,8 +21,9 @@ import { ui, $ } from './ui.js'
 async function main() {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(54, innerWidth / innerHeight, 0.22, 35000)
-  // Layer 2 is the ground omitted from street reflections. Layer 3 carries
-  // fine detail omitted from both the street mirror and the cube probe.
+  // Layer 1 holds camera-culled instances. Layer 2 is ground omitted from
+  // street reflections. Layer 3 carries detail omitted from both reflections.
+  camera.layers.enable(1)
   camera.layers.enable(2)
   camera.layers.enable(3)
   const renderer = new T.WebGLRenderer({
@@ -30,14 +32,6 @@ async function main() {
     powerPreference: 'high-performance',
   })
   renderer.info.autoReset = false
-  const resize = () => {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(2600000 / (innerWidth * innerHeight))))
-    renderer.setSize(innerWidth, innerHeight)
-    camera.aspect = innerWidth / innerHeight
-    camera.updateProjectionMatrix()
-  }
-  resize()
-  window.addEventListener('resize', resize)
   await Promise.all([
     loadCity().then(loadAddresses),
     loadDriveways(),
@@ -218,14 +212,19 @@ async function main() {
   }
   let previous = 0,
     pause = false
-  let oversized = false
+  let activeMode
+  window.addEventListener('resize', () => (activeMode = null))
   const frame = (now) => {
     const dt = previous ? clamp((now - previous) / 1000, 0.0001, 0.1) : 1 / 60
     renderer.info.reset()
     previous = now
-    if (oversized) {
-      resize()
-      oversized = false
+    const mode = graphicsFor(g)
+    if (!g.pause && mode !== activeMode) {
+      const ratio = pixelRatio(mode, innerWidth, innerHeight, devicePixelRatio)
+      renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
+      camera.aspect = innerWidth / innerHeight
+      camera.updateProjectionMatrix()
+      activeMode = mode
     }
     audio.update(g, keys)
     $('hud').hidden = !!g.photo || !!g.pause
@@ -243,14 +242,14 @@ async function main() {
           renderer.capabilities.maxTextureSize / Math.max(innerWidth, innerHeight),
         )
         renderer.setDrawingBufferSize(innerWidth, innerHeight, zoom)
-        oversized = true
+        activeMode = null
       }
       g.lens.distance = loc.distanceTo(g.p.obj.position)
       g.actors.draw(g, dt, g.t, loc)
       g.city.cull(loc, camera.rotation.y, g.t, g.profile.night, dt)
-      env(loc, g.t, g.profile.night, camera, dt)
-      reflect(g, dt, loc)
-      render(scene, camera, g, dt)
+      env(loc, g.t, g.profile.night, camera, mode, dt)
+      reflect(g, dt, mode, loc)
+      render(scene, camera, g, dt, mode)
       photos.finish()
       requestAnimationFrame(frame)
       return
@@ -267,11 +266,11 @@ async function main() {
       }
       g.draw(elapsed, camera, keys)
       if (!g.inside) {
-        env(g.p, g.t, g.profile.night, camera)
-        reflect(g, dt)
+        env(g.p, g.t, g.profile.night, camera, mode)
+        reflect(g, dt, mode)
       }
       if (g.inside) renderer.render(g.room.scene, camera)
-      else render(scene, camera, g, dt, keys.rear)
+      else render(scene, camera, g, dt, mode, keys.rear)
       if (g.cockpit && !keys.rear) dash.draw(renderer, camera, g)
     } else if (!pause) {
       release()

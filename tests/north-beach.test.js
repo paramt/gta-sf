@@ -165,9 +165,24 @@ test('wet mirror follows street grade, clips foundations, skips dry and aerial v
   assert.ok(renderer.shadowMap.autoUpdate)
   const local = new T.Vector4(...anchor, 1).applyMatrix4(camera.matrixWorldInverse)
   assert.ok(Math.abs(wet.uniforms.mirrorPlane.value.dot(local)) < 1e-6)
+  // The same world point should sample the same captured texel between
+  // updates, even though the camera has moved.
+  const original = local.clone().applyMatrix4(wet.uniforms.mirrorProject.value)
+  camera.position.x += 0.2
+  wet.draw({}, camera, size, 1, 0.01, 30)
+  assert.equal(draws, 1)
+  const projected = new T.Vector4(...anchor, 1)
+    .applyMatrix4(camera.matrixWorldInverse)
+    .applyMatrix4(wet.uniforms.mirrorProject.value)
+  assert.ok(projected.sub(original).length() < 1e-6)
+  wet.draw({}, camera, size, 1, 0.034, 30)
+  assert.equal(draws, 2)
+  camera.position.x += 1
+  wet.draw({}, camera, size, 1, 0.04, 30)
+  assert.equal(draws, 3)
   camera.position.y += 60
   wet.draw({}, camera, size, 1)
-  assert.equal(draws, 1)
+  assert.equal(draws, 3)
   assert.equal(wet.uniforms.mirrorWeight.value, 0)
 })
 

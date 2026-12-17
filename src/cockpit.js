@@ -194,6 +194,8 @@ function mirrors(parts, world) {
   const rear = new T.PerspectiveCamera(26, 4, 0.23, 35000)
   rear.layers.enable(2)
   rear.layers.enable(3)
+  rear.layers.enable(7)
+  rear.layers.enable(8)
   let last = -1
   for (const mesh of [parts.rearGlass, parts.wingGlass]) {
     const side = mesh === parts.wingGlass

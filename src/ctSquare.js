@@ -2,6 +2,7 @@
 // including the pedestrian bridge from the plaza over Kearny. The surface
 // follows the four survey corners. Local +U points downhill toward the bay.
 import * as T from 'three'
+import { StreetInstances } from './instances.js'
 import { ground, seedRandom, sidewalkRise } from './city.js'
 import { Batch } from './terrain.js'
 import { pool } from './streetLights.js'
@@ -388,7 +389,7 @@ export function portsmouth(scene, assets, lots, kit) {
   for (const [name, list] of batches) {
     const tree = name.startsWith('tree')
     const geometry = tree ? assets[name].geometry : assets.northpark.getObjectByName(name).geometry
-    const mesh = new T.InstancedMesh(geometry, tree ? foliage : planted, list.length)
+    const mesh = new StreetInstances(geometry, tree ? foliage : planted, list.length)
     mesh.name = 'Portsmouth • ' + name
     mesh.receiveShadow = true
     mesh.castShadow = tree

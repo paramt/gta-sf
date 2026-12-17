@@ -61,6 +61,71 @@ try {
   })
   console.log('Initial scene at 1280 × 800', startup)
   assert.ok(startup.cars > 10 && startup.cableCars && startup.people > 5)
+  const player = page.locator('#bayfm')
+  const paused = () => wait(() => document.getElementById('bayfm').paused)
+  const playing = () =>
+    wait(() => {
+      const radio = document.getElementById('bayfm')
+      return !radio.paused && radio.currentTime > 0 && radio.readyState >= 2
+    })
+  const joinStation = async (fraction) => {
+    // Control only the random draw at tune-in, leaving street simulation alone.
+    await player.evaluate((audio, offset) => {
+      audio.addEventListener(
+        'loadedmetadata',
+        () => {
+          const random = Math.random
+          Math.random = () => offset
+          setTimeout(() => (Math.random = random), 0)
+        },
+        { once: true },
+      )
+    }, fraction)
+    await key('q')
+    await playing()
+    const drift = await player.evaluate(
+      (audio, offset) => audio.currentTime - audio.duration * offset,
+      fraction,
+    )
+    assert.ok(Math.abs(drift) < 1, 'Bay FM should join partway through the broadcast')
+  }
+  await joinStation(0.02)
+  await wait(() => window.bayline.g.sound.radioLevels()?.some((level) => level > 40))
+  await key('n')
+  await page.getByText('Mission Traffic').waitFor()
+  await click('#toast [data-tap="KeyN"]')
+  await page.getByText(/Instinct.*Noah Shinn/).waitFor()
+  await key('v')
+  await paused()
+  const position = await player.evaluate((audio) => audio.currentTime)
+  await key('v')
+  await playing()
+  assert.ok((await player.evaluate((audio) => audio.currentTime)) >= position)
+  await key('Escape')
+  await paused()
+  await click('#options button:has-text("Next radio segment")')
+  await playing()
+  await page.getByText('Normal Dad').waitFor()
+  await key('p')
+  await paused()
+  await key('p')
+  await playing()
+  await key('f')
+  await wait(() => window.bayline.g.walking)
+  await paused()
+  const exit = await page.evaluate(() => {
+    const { t, sound } = window.bayline.g
+    return { t, position: sound.radio.currentTime }
+  })
+  await page.waitForFunction((t) => window.bayline.g.t - t > 0.6, exit.t)
+  await key('f')
+  await wait(() => !window.bayline.g.walking)
+  await playing()
+  const elapsed = (await player.evaluate((audio) => audio.currentTime)) - exit.position
+  assert.ok(elapsed > 0.5 && elapsed < 2, 'The station should keep time while on foot')
+  await key('t')
+  await paused()
+  console.log('Bay FM random start, live re-entry, segment controls, mute, pause and photo mode passed.')
   await key('e')
   await wait(() => window.bayline.g.action)
   await page.keyboard.down('w')
@@ -193,7 +258,19 @@ try {
   )
   if (standaloneIsCurrent()) {
     await page.context().setOffline(true)
+    await page.addInitScript(() => {
+      localStorage.setItem('bayline.progress.v2', JSON.stringify({ radio: false }))
+    })
     await start(pathToFileURL('Bayline.html').href)
+    await joinStation(0.5)
+    await page.getByText('Here Comes Another Bubble').waitFor()
+    await key('n')
+    await page.getByText('Stay', { exact: false }).waitFor()
+    await player.evaluate((audio) => (audio.currentTime = audio.duration - 2))
+    await page.getByText('Good Night, SF').waitFor()
+    await page.getByText('The Young and the Vesting').waitFor()
+    await key('t')
+    await paused()
     await key('m')
     await click('#showSpots')
     await page
@@ -217,7 +294,7 @@ try {
     await page.waitForSelector('#hud:not([hidden])')
     assert.equal(await page.locator('#district').textContent(), 'Golden Gate Bridge')
     console.log(
-      'Standalone HTML loaded offline. Street map, search, fast travel and 3D preview passed.',
+      'Standalone HTML loaded offline. Radio, street map, search, fast travel and 3D preview passed.',
     )
   } else {
     console.log('Skipping offline test. Bayline.html is absent or older than its source files.')

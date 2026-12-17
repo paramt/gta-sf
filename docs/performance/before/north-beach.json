@@ -1,0 +1,524 @@
+{
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+  "chrome": "159.0.8154.59",
+  "viewport": {
+    "width": 1440,
+    "height": 850
+  },
+  "deviceScaleFactor": 2,
+  "seed": 124,
+  "mode": "before",
+  "district": "north-beach",
+  "samples": [
+    {
+      "id": "square",
+      "name": "Washington Square",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        2635,
+        26.3,
+        -3950,
+        2619,
+        48,
+        -4050,
+        50
+      ],
+      "car": [
+        2690,
+        -3914,
+        0.85,
+        "Columbus Ave"
+      ],
+      "frames": 232,
+      "ms": 3003.2,
+      "fps": 77.25,
+      "peak": 87,
+      "p95": 20.3,
+      "draws": 415,
+      "triangles": 3493042,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "liguria",
+      "name": "Liguria Bakery",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        2711.93,
+        31.47,
+        -4038,
+        2715.4,
+        31.55,
+        -4050,
+        46
+      ],
+      "car": [
+        2700,
+        -4040,
+        -1.45,
+        "Filbert St"
+      ],
+      "frames": 245,
+      "ms": 3000.9,
+      "fps": 81.64,
+      "peak": 87,
+      "p95": 20.3,
+      "draws": 384,
+      "triangles": 2592889,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "fugazi",
+      "name": "Club Fugazi",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        2616.8,
+        31.64,
+        -3811.5,
+        2621.85,
+        31.4,
+        -3823.92,
+        53
+      ],
+      "car": [
+        2634.36,
+        -3814.2,
+        1.71,
+        "Green St"
+      ],
+      "foot": [
+        2614.7,
+        -3817.92,
+        -0.87,
+        0.13
+      ],
+      "frames": 200,
+      "ms": 3005.1,
+      "fps": 66.55,
+      "peak": 87,
+      "p95": 23.5,
+      "draws": 489,
+      "triangles": 3667554,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "molinari",
+      "name": "Molinari Delicatessen",
+      "hour": 0,
+      "wet": false,
+      "pose": [
+        2835.3,
+        29.84,
+        -3733.6,
+        2832.1,
+        29.33,
+        -3725.19,
+        46
+      ],
+      "car": [
+        2813,
+        -3755,
+        0.85,
+        "Columbus Ave"
+      ],
+      "frames": 203,
+      "ms": 3007.6,
+      "fps": 67.5,
+      "peak": 75,
+      "p95": 24.4,
+      "draws": 1103,
+      "triangles": 4180442,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "green",
+      "name": "Columbus at Green",
+      "hour": 1,
+      "wet": false,
+      "speed": 7.5,
+      "dashboard": false,
+      "car": [
+        2797,
+        -3770,
+        0.85,
+        "Columbus Ave"
+      ],
+      "frames": 220,
+      "ms": 4012.2,
+      "fps": 54.83,
+      "peak": 64,
+      "p95": 26.3,
+      "draws": 672,
+      "triangles": 5159937,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 54.95
+    },
+    {
+      "id": "sentinel",
+      "name": "Sentinel Building",
+      "hour": 1,
+      "wet": false,
+      "pose": [
+        3066,
+        20,
+        -3527,
+        3076,
+        24.3,
+        -3508,
+        80
+      ],
+      "car": [
+        2997,
+        -3595,
+        -2.28,
+        "Columbus Ave"
+      ],
+      "frames": 163,
+      "ms": 3006.4,
+      "fps": 54.22,
+      "peak": 70,
+      "p95": 29.6,
+      "draws": 1028,
+      "triangles": 4882595,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "boheme",
+      "name": "Hôtel Bohème",
+      "hour": 1,
+      "wet": false,
+      "pose": [
+        2781.8,
+        30.54,
+        -3786.1,
+        2790.18,
+        30.72,
+        -3790.12,
+        54
+      ],
+      "car": [
+        2784.59,
+        -3780.48,
+        0.85,
+        "Columbus Ave"
+      ],
+      "foot": [
+        2785.86,
+        -3791.37,
+        0.46,
+        0.07
+      ],
+      "frames": 158,
+      "ms": 3014.6,
+      "fps": 52.41,
+      "peak": 69,
+      "p95": 37.9,
+      "draws": 509,
+      "triangles": 4012034,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "rose",
+      "name": "The Stinking Rose",
+      "hour": 2,
+      "wet": false,
+      "pose": [
+        2803.3,
+        30.38,
+        -3770.16,
+        2805.64,
+        29.75,
+        -3774.96,
+        50
+      ],
+      "car": [
+        2807.56,
+        -3760.44,
+        0.85,
+        "Columbus Ave"
+      ],
+      "foot": [
+        2801.27,
+        -3777.56,
+        -2.28,
+        -0.046
+      ],
+      "frames": 198,
+      "ms": 3011.2,
+      "fps": 65.75,
+      "peak": 75,
+      "p95": 21.7,
+      "draws": 455,
+      "triangles": 4084116,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "saloon",
+      "name": "The Saloon",
+      "hour": 2,
+      "wet": false,
+      "pose": [
+        2891.2,
+        30.38,
+        -3722.7,
+        2898.75,
+        29.52,
+        -3724.96,
+        52
+      ],
+      "car": [
+        2894.22,
+        -3718.82,
+        -2.99,
+        "Grant Ave"
+      ],
+      "foot": [
+        2887.7,
+        -3724.15,
+        -1.575,
+        0.016
+      ],
+      "frames": 183,
+      "ms": 3000.7,
+      "fps": 60.99,
+      "peak": 68,
+      "p95": 26.4,
+      "draws": 518,
+      "triangles": 3983961,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "tosca",
+      "name": "Tosca Cafe",
+      "hour": 2,
+      "wet": false,
+      "pose": [
+        2988.7,
+        21.45,
+        -3607.9,
+        2996,
+        20.15,
+        -3611.35,
+        57
+      ],
+      "car": [
+        2980.17,
+        -3609.89,
+        -2.29,
+        "Columbus Ave"
+      ],
+      "foot": [
+        2989.63,
+        -3613.41,
+        -1.884,
+        -0.035
+      ],
+      "frames": 158,
+      "ms": 3013.2,
+      "fps": 52.44,
+      "peak": 60,
+      "p95": 26.7,
+      "draws": 527,
+      "triangles": 4820739,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "condor",
+      "name": "Condor Club",
+      "hour": 2,
+      "wet": false,
+      "pose": [
+        2923.67,
+        24.08,
+        -3649.85,
+        2950.5,
+        27.91,
+        -3662.12,
+        38
+      ],
+      "car": [
+        2948,
+        -3650,
+        1.72,
+        "Broadway"
+      ],
+      "frames": 155,
+      "ms": 3007.3,
+      "fps": 51.54,
+      "peak": 64,
+      "p95": 27.3,
+      "draws": 467,
+      "triangles": 4472575,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "columbus",
+      "name": "Columbus Avenue",
+      "hour": 2,
+      "wet": false,
+      "pose": [
+        2848,
+        29.2,
+        -3725,
+        2939,
+        26,
+        -3641,
+        47
+      ],
+      "car": [
+        2813,
+        -3755,
+        0.85,
+        "Columbus Ave"
+      ],
+      "frames": 148,
+      "ms": 3021.8,
+      "fps": 48.98,
+      "peak": 53,
+      "p95": 31.3,
+      "draws": 633,
+      "triangles": 4822010,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "marquee",
+      "name": "Broadway Marquee",
+      "hour": 2,
+      "wet": true,
+      "pose": [
+        2980.42,
+        24.11,
+        -3653.96,
+        2957.67,
+        28.62,
+        -3664.78,
+        51
+      ],
+      "car": [
+        2984.5,
+        -3655.4,
+        1.72,
+        "Broadway"
+      ],
+      "foot": [
+        2966.95,
+        -3643.06,
+        0.341,
+        0.086
+      ],
+      "frames": 107,
+      "ms": 3002.1,
+      "fps": 35.64,
+      "peak": 43,
+      "p95": 39.9,
+      "draws": 800,
+      "triangles": 6338435,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 0
+    },
+    {
+      "id": "park-drive",
+      "name": "Columbus by the park",
+      "hour": 2,
+      "wet": true,
+      "speed": 9.8,
+      "dashboard": true,
+      "car": [
+        2689,
+        -3864,
+        -2.28,
+        "Columbus Ave"
+      ],
+      "frames": 142,
+      "ms": 4003.6,
+      "fps": 35.47,
+      "peak": 47,
+      "p95": 45.5,
+      "draws": 1136,
+      "triangles": 7795279,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 52.1
+    },
+    {
+      "id": "broadway-drive",
+      "name": "Approach to Broadway",
+      "hour": 2,
+      "wet": true,
+      "speed": 8.5,
+      "dashboard": false,
+      "car": [
+        2852,
+        -3721,
+        -2.28,
+        "Columbus Ave"
+      ],
+      "frames": 144,
+      "ms": 4000.5,
+      "fps": 36,
+      "peak": 39,
+      "p95": 38.7,
+      "draws": 878,
+      "triangles": 6657194,
+      "buffer": [
+        2098,
+        1238
+      ],
+      "distance": 55.44
+    }
+  ]
+}

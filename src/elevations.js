@@ -4,6 +4,7 @@ import * as T from 'three'
 import { ground, clamp, roadDist } from './city.js'
 import { gx, gz, bayCount, roofRise, shopping, stories } from './stock.js'
 import { hasCtRetail } from './ctRetail.js'
+import { StreetInstances } from './instances.js'
 
 const capacity = {
   HouseSash: 620,
@@ -27,7 +28,7 @@ const white = new T.Color(),
 export function elevations(scene, assets, paint, finish) {
   const groups = {}
   for (const [name, n] of Object.entries(capacity)) {
-    const mesh = new T.InstancedMesh(assets[name].geometry, paint, n)
+    const mesh = new StreetInstances(assets[name].geometry, paint, n)
     mesh.castShadow = mesh.receiveShadow = true
     mesh.name = name
     mesh.setColorAt(0, white)

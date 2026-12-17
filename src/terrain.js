@@ -79,6 +79,7 @@ function crossWidth(node, edge) {
 export function streetTiles(scene, assets) {
   const { road, pavement, terrain } = streetMaterials()
   const plots = [],
+    landscape = [],
     size = 384
   const cell = (x, z) => Math.floor(x / size) * 1024 + Math.floor(z / size)
   const groups = new Map()
@@ -127,6 +128,7 @@ export function streetTiles(scene, assets) {
     }
     if (!above) return
     const mesh = batch.finish(terrain, 'Topography')
+    if (!detail) return landscape.push(mesh.geometry) - 1
     mesh.layers.set(2)
     scene.add(mesh)
     return mesh
@@ -245,6 +247,21 @@ export function streetTiles(scene, assets) {
             plots.push({ x: l, z: t, low: block(l, t, size, false), parts: groups.get(cell(l, t)) })
           }
     }
+  // The coarse landscape never changes shape. Submit the visible tiles in
+  // one multi-draw, hiding individual tiles under the rolling detailed mesh.
+  const horizon = new T.BatchedMesh(
+    landscape.length,
+    landscape.reduce((n, g) => n + g.attributes.position.count, 0),
+    landscape.reduce((n, g) => n + g.index.count, 0),
+    terrain,
+  )
+  horizon.name = 'Topography'
+  horizon.layers.set(2)
+  horizon.sortObjects = false
+  horizon.receiveShadow = true
+  for (const geometry of landscape) horizon.addInstance(horizon.addGeometry(geometry))
+  landscape.length = 0
+  scene.add(horizon)
   for (const [k, parts] of groups) {
     const i = Math.round(k / 1024),
       j = k - 1024 * i
@@ -257,9 +274,9 @@ export function streetTiles(scene, assets) {
       if (d < 1170 ** 2 && !item.fine) {
         item.high = block(item.x, item.z, size, true)
         item.fine = true
-        if (item.low) item.low.visible = false
+        if (item.low !== undefined) horizon.setVisibleAt(item.low, false)
       } else if (d > 1300 ** 2 && item.fine) {
-        if (item.low) item.low.visible = true
+        if (item.low !== undefined) horizon.setVisibleAt(item.low, true)
         if (item.high) release(scene, item.high)
         item.fine = false
         item.high = null

@@ -2,6 +2,8 @@
 
 Open **Bayline-Streets.html** in a desktop browser with WebGL 2 and hardware acceleration. This offline edition includes the street surveys, house editor and game sound effects. It omits the radio broadcast. To build it from source, run `npm ci` and `npm run streets`. For development, run `npm run dev` and open the Vite URL.
 
+Choose **Esc → Graphics** to change the rendering preset. **Max FPS** is the default. It draws the street scene with up to 1280 × 720 pixels at the window's aspect ratio, smooths edges during the final pass and refreshes shadows and reflections less often. **Balanced** increases resolution and adds multisample antialiasing. **Quality** restores the original 2.6-megapixel limit and full-rate shadows and wet pavement reflections. Photo mode and interiors use Quality automatically. Your display and browser determine the maximum visible frame rate.
+
 ![Russian Hill looking north along Hyde Street](docs/russian-hill.jpg)
 
 ## Chinatown
@@ -46,6 +48,14 @@ The car follows the street network through simulated traffic and lets you out by
 
 The game assigns 18 Jaguar I-PACEs and 19 Ojais to its 185 moving and parked civilian cars. The mix varies by street. The Blender models use [Waymo’s fleet photos](https://waymo.com/media-resources/) for the exterior profiles, wheel designs and sensor placement. The wheelbases follow [Jaguar’s I-PACE dimensions](https://www.jaguar.com/content/dam/jdx/pdfs/wltp-figures/Jaguar-I-PACE-TD-Insert-1X5902450000XXEN01P.pdf#page=4) and [published Ojai dimensions](https://carnewschina.com/2026/09/04/zeekr-robotaxis-hit-american-streets-as-waymo-footprint-reaches-14-cities/). The body contours and sensor housings are visual approximations.
 
+## 98.3 Bay FM
+
+[Bay FM](public/radio/bay-fm.mp3) is on by default in cars. Your first keypress or click enables audio. Each session joins the broadcast at a random moment. The station keeps moving while you walk, ride transit, visit a venue or turn the sound off. Pausing and photo mode freeze the broadcast.
+
+Press **T** in a car to switch the radio off or on. The game remembers your choice. Press **N** or tap **Next** to skip a segment. You can also change the radio setting under **Esc → Controls**.
+
+The 21-segment broadcast includes [Here Comes Another Bubble by The Richter Scales](https://www.youtube.com/watch?v=I6IQ_FOCE6I) after the Pied Piper IPO report, a pitch contest judged by a Pier 39 sea lion and an Instinct founder interview that refuses to end. The reports, ads and interviews are satire, performed by ElevenLabs stock voices. The station uses strong language.
+
 ## Find a place
 
 **M** opens a north-up street map. Zoom in and hover over a building or hold it on touch. Its card gives the surveyed footprint area, the source of the height and available building records. The footprint number is a survey identifier.
@@ -82,11 +92,11 @@ Open **M → Venues**, select a destination, then press **E** at the door. You c
 
 | Venue | Neighborhood | What to do |
 | --- | --- | --- |
-| Sundial Diner | Russian Hill | Work the counter and browse the jukebox |
+| Sundial Diner | Russian Hill | Work the counter and choose a jukebox track |
 | Pixel Pier | Fisherman’s Wharf | Play Orbit on the center cabinet |
 | Chromatic | Hayes Valley | Inspect all six prints to complete the collection |
-| Club Luna | Mission | Play a rhythm game at the DJ booth |
-| Bayview Loft | Nob Hill | Look through the telescope and browse the records |
+| Club Luna | Mission | Play a rhythm game and change the DJ set |
+| Bayview Loft | Nob Hill | Look through the telescope and play a record |
 | Westside Customs | Sunset | Inspect the showroom car and visit the paint desk |
 
 ![Inside Pixel Pier](docs/arcade.jpg)
@@ -106,7 +116,7 @@ Open **M → Venues**, select a destination, then press **E** at the door. You c
 | P on map | Open a 3D view of the selected building |
 | R | Return to the road or the last checkpoint |
 | G | Garage, paint and performance parts |
-| H / V | Horn / sound |
+| H / T / N / V | Horn / Bay FM radio / next segment / sound |
 | B | Cycle clear skies, marine fog and rain |
 | P | Enter or leave photo mode outdoors |
 | Esc | Pause, choose time and weather, review controls or end a job |
@@ -180,16 +190,23 @@ Use a current Node.js release, npm, and a WebGL 2 browser. Models and compiled c
 | `node tools/check-homes.mjs` | Verify Bayline-Streets.html with the network disabled and capture screenshots under /tmp/bay-streets |
 | `node tools/check-waymos.mjs` | Check fleet mix, book both Waymos, change stops and speed, verify drop-offs, and capture views in /tmp/bay-waymos |
 | `npm test` | Check survey coverage, roof triangulation, landmarks, bridges, routes, collisions, venues and search |
-| `npm run test:browser` | Playwright with installed Chrome. Tests controls, progress, venue entry, job checkpoints, traffic and four continuous time trials |
+| `npm run test:browser` | Playwright with installed Chrome. Tests controls, Bay FM playback, progress, venue entry, job checkpoints, traffic and four continuous time trials |
 | `node tools/tour.mjs` | Test 3D building previews, transit, first person, search, aerial photography and GPS |
 | `node tools/previews.mjs` | Capture the game and save a focused photo with networking disabled |
 | `node tools/skyline.mjs skyline steiner` | Capture the live city with repeatable camera positions in /tmp/bay-images |
 | `node tools/profile.mjs --trace` | Measure idle and driving frame times and report the largest draw batches on the dev server at localhost port 5183 |
+| `node tools/benchmark.mjs` | Measure uncapped Chrome rendering on Russian Hill, in North Beach and in Chinatown. Reports average FPS, best one-second FPS, 95th percentile frame time and draw counts at 1440 × 850 with a device pixel ratio of 2. Set `DPR=1` for a standard-density display. |
 | `node tools/survey.js` | Recount the map and update the survey manifest |
 
 Run the offline build before the browser suite. The suite checks the standalone file when current. It simulates each mission’s checkpoints with traffic active. The continuous time trials use the normal physics and static collision system with moving traffic disabled for repeatability.
 
 ### Regenerate the assets
+
+The radio mixer expects the audio from The Richter Scales’ v1.1 recording in `.radio-takes/bubble.webm`. This track is separate from the ElevenLabs recordings.
+
+The finished radio mix and timings ship with the game. [The radio production script](tools/radio.py) contains the scripts, voice assignments, music prompts and running order. To remix cached recordings, use Python with NumPy and FFmpeg on your path. Run `python tools/radio.py .radio-takes` and then `npm run offline`. The raw takes are local and excluded from Git.
+
+To generate missing or edited recordings, install the Python packages `elevenlabs` and `python-dotenv`, set `ELEVENLABS_API_KEY` in the environment or local `.env`, and add `--generate` to the Python command. This spends ElevenLabs credits for each missing take, including the full show if the cache is empty. Check the timing of the two sea lion barks and the interview cutoff after recording new takes.
 
 Blender 5.3 generated the GLBs and triangulated the city and shoreline polygons. The following examples use the macOS Blender path. Substitute the Blender executable on other platforms. Run from the repository root. Rebuilding the scanned assets needs network access, Python 3, curl and FFmpeg. The foliage script downloads and checks its texture inputs automatically.
 

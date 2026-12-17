@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Bayline · Street performance</title>
+  <link rel="stylesheet" href="report.css">
+  <script defer src="results.js"></script>
+  <script defer src="report.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="symbols">
+    <symbol id="left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="sunset" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M6 16a6 6 0 1 1 12 0M12 3v3M3 7l2 2m14 0 2-2"/></symbol>
+    <symbol id="night" viewBox="0 0 24 24"><path d="M10 3.2A9 9 0 1 0 20.8 14 9.2 9.2 0 0 1 10 3.2Z"/></symbol>
+    <symbol id="rain" viewBox="0 0 24 24"><path d="M5 14a4.1 4.1 0 1 1 1-8 6 6 0 0 1 11 2 3.3 3.3 0 1 1 1.5 6M9 13l-2 5m6-4-2 7m6-4-1 3"/></symbol>
+  </svg>
+  <div class="page">
+    <header class="mast">
+      <div class="identity">
+        <div class="wordmark"><i aria-hidden="true"></i>Bayline</div>
+        <span>Performance test</span>
+      </div>
+      <div class="links">
+        <button id="method" aria-haspopup="dialog">How we tested</button>
+        <a href="results.csv" download="Bayline-performance.csv"><svg><use href="#download"/></svg> CSV</a>
+      </div>
+    </header>
+    <main>
+      <div class="district-line">
+        <nav aria-label="Neighborhood">
+          <button data-area="north-beach" aria-pressed="true">North Beach</button>
+          <button data-area="chinatown" aria-pressed="false">Chinatown</button>
+        </nav>
+        <p class="overview" aria-live="polite" id="overview"></p>
+      </div>
+      <div class="spread">
+        <section id="inspection" aria-label="Selected street comparison">
+          <div class="location">
+            <div>
+              <div id="conditions"></div>
+              <h1 id="name" aria-live="polite"></h1>
+            </div>
+            <div class="pager">
+              <button id="back" class="square" aria-label="Previous scene"><svg><use href="#left"/></svg></button>
+              <button id="next" class="square" aria-label="Next scene"><svg><use href="#right"/></svg></button>
+            </div>
+          </div>
+          <div class="viewer" id="viewer" aria-busy="true">
+            <div id="plates"></div>
+            <div class="tag original" id="original"></div>
+            <div class="tag new" id="new"></div>
+            <div class="divider" aria-hidden="true"><span><svg><use href="#left"/></svg><svg><use href="#right"/></svg></span></div>
+            <input type="range" id="wipe" aria-label="Visible portion of the original frame" value="50" min="0" max="100">
+            <div class="switch" aria-label="Image comparison">
+              <button data-split="100" aria-pressed="false">Before</button>
+              <button data-split="50" aria-pressed="true">Split</button>
+              <button data-split="0" aria-pressed="false">After</button>
+            </div>
+            <button id="expand-view" class="square" aria-label="Enlarge comparison" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+            <span id="loading" role="status">Loading frames…</span>
+          </div>
+          <div class="score">
+            <table>
+              <caption class="sr">Measurements for the selected scene</caption>
+              <thead>
+                <tr><th>Renderer</th><th>Avg FPS</th><th>Peak FPS</th><th>P95 ms</th><th>Draws</th></tr>
+              </thead>
+              <tbody id="readings"></tbody>
+            </table>
+            <p class="note" id="note"></p>
+          </div>
+        </section>
+        <section class="directory" aria-label="All measured scenes in this neighborhood">
+          <div class="toolbar">
+            <h2>All scenes</h2>
+            <select id="metric" aria-label="Compare scenes by">
+              <option value="fps">Average FPS</option>
+              <option value="peak">Peak FPS</option>
+              <option value="p95">P95 frame time (ms)</option>
+              <option value="draws">Draw calls</option>
+            </select>
+          </div>
+          <div class="cols head" aria-hidden="true">
+            <span>Location</span><span>Before</span><span>After</span><span>Gain</span>
+          </div>
+          <div id="scenes"></div>
+          <div class="cols mean" id="mean"></div>
+        </section>
+      </div>
+      <footer>
+        <span id="setup"></span>
+        <span>Drag the divider to compare detail. Use [ and ] to change scenes.</span>
+      </footer>
+    </main>
+  </div>
+  <dialog id="details" aria-labelledby="testing">
+    <form method="dialog"><button aria-label="Close test details" class="square"><svg><use href="#close"/></svg></button></form>
+    <h2 id="testing">How we tested</h2>
+    <p id="machine"></p>
+    <h3>Same streets, three settings</h3>
+    <p id="modes"></p>
+    <p>Max FPS also uses a lighter edge filter and refreshes shadows and reflections less often. Compare Quality with Before to see how the new renderer performs at the original pixel budget.</p>
+    <h3>Camera and timing</h3>
+    <p>Each neighborhood has 12 three-second street pans and three four-second drives. Both builds follow the same camera instructions, weather, time of day and random seed. Traffic can vary with frame timing. The game runs with its normal simulation and HUD. Audio is off.</p>
+    <p>Each scene warms up before timing. The test runs one build at a time, reversing the order between neighborhoods. Quality runs last. The images come from a separate repeatable playback of the same views, captured directly from the game canvas. Photo mode stays off.</p>
+    <h3>Reading the numbers</h3>
+    <p>Average FPS divides rendered frames by elapsed time. Peak FPS counts the most frames in one full second. P95 is the time that 95% of frames finished within. Draws count the average calls to draw geometry per frame. Lower values are better for the last two measures.</p>
+    <p>Each scene has equal weight in the neighborhood mean. Gains use the unrounded figures. Uncapped rates measure rendering capacity. Your browser and display can limit the FPS you see. These short runs can vary with system load.</p>
+  </dialog>
+</body>
+</html>
