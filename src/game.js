@@ -2,7 +2,7 @@ import { dist, heightAt, point, clamp, spots, venues } from './city.js'
 import { missions, tapes, snap } from './routes.js'
 import { reset, drive, walk, damping, angleDelta, confine, heading } from './dynamics.js'
 import { population } from './actors.js'
-import { carNames, nearestRide } from './fleet.js'
+import { carNames, chaseClearance, nearestRide } from './fleet.js'
 import { boardWaymo, releaseWaymo } from './waymo.js'
 import { streetEffects } from './effects.js'
 import { garage } from './garage.js'
@@ -13,7 +13,7 @@ import { assets } from './visuals.js'
 const storage = 'bayline.progress.v2'
 
 export class Game {
-  constructor(scene, city, audio) {
+  constructor(scene, city, audio, arrival) {
     this.city = city
     this.sound = audio
     this.actors = population(scene, city.blocks)
@@ -30,6 +30,7 @@ export class Game {
       this.rest =
         0
     this.camSlope = this.car.pitch
+    this.boom = 1
     this.chase = {}
     this.profile = {
       cash: 2500,
@@ -39,8 +40,8 @@ export class Game {
       best: {},
       mute: false,
       carRadio: true,
-      night: 0,
-      weather: 0,
+      night: arrival ? 2 : 0,
+      weather: arrival === 'Chinatown' ? 2 : 0,
     }
     try {
       const saved = localStorage.getItem(storage)
@@ -207,6 +208,7 @@ export class Game {
     this.camDir = this.p.yaw
     this.orbit = this.pitch = this.rest = 0
     this.camSlope = this.p.pitch
+    this.boom = 1
     this.nearby = missions.find((m) => dist(this.p, m) < 16)
     this.actors.clearChase()
   }
@@ -444,9 +446,13 @@ export class Game {
     const longVehicle = this.ride?.transit
     const zoom = foot ? 1 : longVehicle ? 1.82 : this.ride ? 1 : [1, 1.38, 0.75][this.view]
     const thin = Math.max(0, 1.32 - camera.aspect)
-    const radius = foot ? 4.4 : (7.55 + thin * 2.3) * zoom
-    const high = foot ? 2.51 : longVehicle ? 5.87 : 2.85 + 0.82 * zoom + thin * 0.52
+    let radius = foot ? 4.4 : (7.55 + thin * 2.3) * zoom
     const speed = Math.abs(p.v)
+    // Open the view up onto the skyline at city speeds. Ease back to a
+    // higher vantage point for fast driving and on the steepest grades.
+    const chase = !foot && !this.ride && this.view === 0
+    const cruise = chase ? clamp(1 - speed / 51, 0, 1) * clamp(1.4 - 4 * Math.abs(this.camSlope), 0, 1) : 0
+    const high = foot ? 2.51 : longVehicle ? 5.87 : 2.85 + 0.82 * zoom + thin * 0.52 - 1.25 * cruise
     const cos = Math.cos(yaw),
       sin = Math.sin(yaw)
     const sample = 1.65
@@ -456,8 +462,13 @@ export class Game {
       (2 * sample)
     this.camSlope = damping(this.camSlope, slope, 7.5, dt)
     const tilt = this.pitch
-    let drop = foot ? 0 : this.camSlope * radius * 0.39 * clamp(speed / 16, 0, 1)
-    const cy = high - drop + tilt * radius
+    const drop = foot ? 0 : this.camSlope * radius * 0.39 * clamp(speed / 16, 0, 1)
+    const clearance = chaseClearance(this.actors.cars, p, yaw, radius, high - drop + tilt * radius)
+    // Pull in immediately, ease back when the queue moves off. Keep the
+    // lens above the rear window even at the shortest following distance.
+    this.boom = Math.min(damping(this.boom, 1, 5, dt), Math.max(0.15, clearance / radius))
+    radius *= this.boom
+    const cy = high - drop + tilt * radius + (1 - this.boom) * 0.78
     let fraction = 1
     for (let r = 0.65; r < radius; r += 0.27) {
       const x = p.x + sin * r,
@@ -476,10 +487,13 @@ export class Game {
       ? this.entrance
         ? 1.91
         : 1.33
-      : 1.15 * zoom + 0.25 + clamp(-this.camSlope * 2.85, 0, 0.98) * (1 - clamp(speed / 21, 0, 0.64))
+      : 1.15 * zoom +
+        0.25 +
+        0.24 * cruise +
+        clamp(-this.camSlope * 2.85, 0, 0.98) * (1 - clamp(speed / 21, 0, 0.64))
     const pitch = -Math.atan2(y - p.y - desired + tilt * 2.6, radius * fraction)
     camera.rotation.set(pitch, yaw, foot ? 0 : clamp(p.drift * 0.038, -0.028, 0.028), 'YXZ')
-    const fov = 54 + Math.min(11, 0.23 * speed) + thin * 8
+    const fov = 54 + Math.min(11, 0.23 * speed) + thin * 8 - 5 * cruise
     if (Math.abs(fov - camera.fov) > 0.03) {
       camera.fov = damping(camera.fov, fov, 6, dt)
       camera.updateProjectionMatrix()

@@ -1,3 +1,6 @@
+import { ctPlaces, ctWalk } from './ctWalk.js'
+import { retailSites } from './northDirectory.js'
+import { northPlaces } from './northWalk.js'
 import { knownPlaces } from './stock.js'
 import { searchAddresses } from './addresses.js'
 import { focusPlace } from './map.js'
@@ -21,8 +24,11 @@ import {
 function normalize(s) {
   return s
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
     .trim()
     .replaceAll('.', '')
+    .replaceAll('’', "'")
     .replace(/\bstreet\b/g, 'st')
     .replace(/\bavenue\b/g, 'ave')
     .replace(/\bboulevard\b/g, 'blvd')
@@ -31,6 +37,9 @@ function normalize(s) {
     .replace(/\bhighway\b/g, 'hwy')
 }
 
+const localNames = new Map([...ctWalk.values()].map((stop) => [stop.caption, stop.name]))
+localNames.set('華埠', 'Chinatown')
+localNames.set('龍門牌坊', 'Dragon Gate')
 let index
 function streetIndex() {
   if (index) return index
@@ -45,7 +54,7 @@ function streetIndex() {
 }
 
 export function searchCity(text, center, lots) {
-  const input = normalize(text).replace(/^espirit\b/, 'esprit')
+  const input = normalize(localNames.get(text.trim()) || text).replace(/^espirit\b/, 'esprit')
   if (input.length < 2) return []
   const out = []
   function result(score, name, at, e, target = at) {
@@ -87,8 +96,9 @@ export function searchCity(text, center, lots) {
     return out
   }
   const [street, cross] = input.split(/\s*(?:&|\/|,|@|\band\b|\bat\b)\s*/)
-  if (street.length < 2) return []
+  if (street.length < 2 && !cross) return []
   for (const [name, list] of streetIndex()) {
+    if (street.length < 2) break
     const offset = name.indexOf(street)
     if (offset === -1) continue
     const direct = offset === 0 ? (name === street ? 0 : 1) : 2
@@ -153,11 +163,13 @@ export function searchCity(text, center, lots) {
       ['Palace of Fine Arts', -122.44841, 37.80295],
       ['Oracle Park', -122.38925, 37.77858],
       ['Sutro Tower', -122.45284, 37.75522],
-      ['Dragon Gate', -122.40563, 37.79069],
+      ['Dragon Gate', -122.405576, 37.790696],
     ]
     for (const a of [
+      ...ctPlaces,
+      ...northPlaces,
       ...knownPlaces,
-      ...neighborhoods,
+      ...neighborhoods.filter((n) => n.name !== 'North Beach' && n.name !== 'Chinatown'),
       ...parks.filter((park) => park.name !== 'Esprit Park'),
       ...landmarks.map(([name, x, z]) => ({ name, ...geo(x, z) })),
       ...waterfront
@@ -166,10 +178,60 @@ export function searchCity(text, center, lots) {
     ]) {
       const label = normalize(a.name)
       const prefix = label.startsWith(input)
-      if ((!prefix && (input.length < 4 || !label.includes(input))) || out.some((r) => r.name === a.name))
-        continue
+      if (!prefix && (input.length < 4 || !label.includes(input))) continue
+      if (out.some((r) => normalize(r.name) === label)) continue
       const s = nearest(a.x, a.z, (e) => e.p.main && !e.kind.startsWith('motorway'))
       result(label === input ? -5 : (prefix ? 14000 : 28000) + dist(s, center), a.name, s, s.road, a)
+    }
+  }
+  // A shop can wrap several walls on the same parcel. Prefer the entrance,
+  // unless there is an explicitly directed tour camera for that name.
+  if (lots?.all) {
+    const words = (s) =>
+      normalize(s)
+        .replace(/['’]/g, '')
+        .replace(/\bcaffe\b/g, 'cafe')
+        .replace(/\s*(&|\band\b)\s*/g, ' and ')
+    const match = words(input)
+    const shops = new Map()
+    for (const site of retailSites(lots)) {
+      const label = words(site.name)
+      const full = site.front.sub ? label + ' ' + words(site.front.sub) : label
+      if (!full.startsWith(match) && (match.length < 4 || !label.includes(match))) continue
+      const rank =
+        (site.front.fit === 'return' ? 0 : 4) +
+        (site.front.door === -1 ? 0 : 2) +
+        (site.front.symbol ? 3 : site.blade ? 1 : 0)
+      if (rank > (shops.get(label)?.rank ?? -1)) shops.set(label, { site, rank })
+    }
+    for (const [label, { site }] of shops) {
+      const { name, x, z, nx, nz, b } = site
+      // City Lights also names a building elsewhere in SF. Preserve separate
+      // places, keep one hit for a shop already pinned at this address and
+      // leave curated walking-tour cameras and parks alone.
+      const known = out.find((h) => words(h.name) === label)
+      const target = { x, z, ids: [b.id], frontage: site }
+      if (known) {
+        if (!known.target.id) continue
+        if (known.target.id === b.id || dist(known.target, site) < 35) {
+          known.target = target
+          known.subtitle = site.front.address + '   ·   North Beach'
+          continue
+        }
+      }
+      const at = nearest(
+        x + nx * site.setback,
+        z + nz * site.setback,
+        (e) => e.p.main && !e.kind.startsWith('motorway'),
+      )
+      const score =
+        label === match
+          ? known && dist(known.target, center) < dist(site, center)
+            ? -4
+            : -6
+          : (label.startsWith(match) ? 14500 : 28000) + dist(at, center)
+      result(score, name, at, at.road, target)
+      if (site.front.address) out.at(-1).subtitle = site.front.address + '   ·   North Beach'
     }
   }
   for (const v of [...venues, ...spots])
@@ -182,10 +244,10 @@ export function searchCity(text, center, lots) {
 export function citySearch(g) {
   const input = document.querySelector('#lookup'),
     list = document.querySelector('#matches')
-  input.placeholder = 'Address, street or coordinates'
+  input.placeholder = 'Address, street or storefront'
   input.setAttribute(
     'aria-label',
-    'Search addresses, streets, intersections, buildings, DataSF or OSM footprint IDs, or coordinates',
+    'Search addresses, streets, intersections, shops, buildings, DataSF or OSM footprint IDs, or coordinates',
   )
   function clear() {
     list.hidden = true
@@ -207,6 +269,9 @@ export function citySearch(g) {
       travel.onclick = () => {
         clear()
         if (h.venue) g.toVenue(h.venue)
+        // Keep the map pin on the arch. For Travel, face the arch from
+        // just beyond Bush so the driver can pass beneath it.
+        else if (h.name === 'Dragon Gate') g.travel({ ...h.spot, x: 3033.92, z: -2840.2, angle: 0.122 })
         else g.travel(h.spot)
       }
       const gps = document.createElement('button')
@@ -226,6 +291,7 @@ export function citySearch(g) {
       view.style.color = '#e2eaf6'
       const selected = () => {
         const at = h.target
+        if (at.frontage) return at.frontage.b
         // Authored towers may reference several survey IDs. The original
         // way ID often links them to a building in the municipal inventory.
         const b =
@@ -252,7 +318,7 @@ export function citySearch(g) {
       model.title = 'Explore ' + h.name + ' in photo mode'
       model.onclick = () => {
         clear()
-        g.inspect(selected() || h.target, h.name)
+        g.inspect(h.target.frontage ? h.target : selected() || h.target, h.name)
       }
       row.append(label, gps, view)
       if (!g.inside) row.append(model)

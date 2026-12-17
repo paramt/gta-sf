@@ -1,8 +1,17 @@
 import { movingLights } from './streetLights.js'
+import {
+  northHydraulics,
+  cruiserSurfaces,
+  cruiserPaint,
+  cruiserFinish,
+  speakerTravel,
+} from './northHydraulics.js'
 import * as T from 'three'
 import { cityProbe, probeOrigin, wetness } from './radiance.js'
 import { assets, contact, contactShader } from './visuals.js'
-import { clamp, seedRandom } from './city.js'
+import { clamp, seedRandom, inChinatown } from './city.js'
+import { groupSizes } from './fleet.js'
+import { extraWalkers, rush } from './northTraffic.js'
 import { reset, damping } from './dynamics.js'
 
 const visualRandom = seedRandom(30128)
@@ -60,6 +69,7 @@ const surfaces = {
   '23cdc3': 12, // robotaxi roof display and status band
   '288dfa': 12,
   '1db374': 12,
+  ...cruiserSurfaces,
 }
 // Classify once from the Blender palette. The attribute survives garage repaints.
 function annotate(geometry) {
@@ -109,18 +119,27 @@ function enamel(kind = 'traffic') {
       varying vec4 carProps;
       varying vec3 shellPoint;
     ` +
-      s.vertexShader.replace(
-        '#include <color_vertex>',
-        `
+      s.vertexShader
+        .replace(
+          '#include <color_vertex>',
+          `
       vColor=color;
-      vec3 state=vec3(1.,0.,0.);
+      vec4 state=vec4(1.,0.,0.,0.);
       #ifdef USE_BATCHING_COLOR
-        state=getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;
+        state=getBatchingColor(getIndirectIndex(gl_DrawID));
+        ${cruiserPaint}
       #endif
-      carProps=vec4(surface,state);
+      carProps=vec4(surface,state.rgb);
       shellPoint=position;
     `,
-      )
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `
+      #include <begin_vertex>
+      ${speakerTravel}
+    `,
+        )
     s.fragmentShader =
       (workshop ? '#define STUDIO\n' : '') +
       (kind !== 'traffic' ? '#define FASTBACK\n' : '') +
@@ -233,9 +252,10 @@ function enamel(kind = 'traffic') {
               outgoingLight+=headlamps*pigment*.86*exp(-dot(number,number));
             }
           #endif
-        } else if(coating==8.) {
+        } else if(coating==8. || coating==18.) {
           outgoingLight=diffuseColor.rgb*(.106+env*.72)+outgoingLight*.39;
         }
+        ${cruiserFinish}
         if(coating==3.||coating==9.||coating==10.||coating==11.){
           // Vertical flutes and a silvered reflector seen through the lens.
           vec2 uv=vec2(abs(abs(shellPoint.x)-.605)-.123,shellPoint.y-(coating==3.?.639:.689))/.097;
@@ -323,6 +343,7 @@ export function makeCar(scene, model, x, z, yaw, id = 0) {
     obj.traverse((o) => {
       if (!o.isMesh) return
       o.layers.set(3)
+      o.layers.enable(5)
       o.castShadow = false
     })
     const caster = grab(assets['vehicles-low'], 'hero').clone()
@@ -383,6 +404,7 @@ export function drawCar(c, dt, t) {
   c.previousV = c.v
   c.suspension = damping(c.suspension, clamp(accel, -18, 14) * 0.0013, 8, dt)
   body.rotation.x = c.suspension
+  if (c.custom) body.position.y = body.rotation.z = 0
   if (brakeLamp) {
     c.driver.visible = c.mode === 'controlled'
     c.glazing.rotation.x = brakeLamp.rotation.x = c.suspension
@@ -438,6 +460,7 @@ export function person(scene, type) {
     const template = assets['player-low']
     for (const part of [body, ...limbs, ...joints]) {
       part.layers.set(3)
+      part.layers.enable(5)
       part.castShadow = false
       const low = grab(template, part.name)
       const caster = new T.Mesh(low.geometry, low.material)
@@ -492,7 +515,7 @@ function drawCyclist(p, dt) {
     lower.rotation.x = a - bend
   }
 }
-export function drawPerson(p, dt) {
+export function drawPerson(p, dt, umbrella = false) {
   if (p.bike) return drawCyclist(p, dt)
   const { obj, limbs, joints, torso } = p,
     speed = Math.abs(p.v)
@@ -534,6 +557,12 @@ export function drawPerson(p, dt) {
       ? 0.085
       : 0.061 + idle * (rest ? 0.13 : 0.022) + stride * 0.18 + 0.89 * running + (leap ? 0.36 : 0)
   }
+  if (umbrella) {
+    // Hold the left elbow close and keep the hand in front of the shoulder.
+    limbs[2].rotation.x = 0.19 + 0.039 * wave
+    limbs[2].rotation.z = 0.043
+    joints[2].rotation.x = 1.88 + 0.027 * breath
+  }
   const bob = leap ? 0 : stride * (0.013 + 0.054 * wave * wave) + idle * 0.007
   obj.position.set(p.x, p.y - p.scale * bob, p.z)
   obj.rotation.y = p.yaw
@@ -554,6 +583,7 @@ function actorBatch(scene, name, capacity, vertices, indices, material, layer) {
   const mesh = new T.BatchedMesh(capacity, vertices, indices, material)
   mesh.name = name
   mesh.layers.set(layer)
+  if (layer === 3) mesh.layers.enable(5)
   mesh.sortObjects = false
   mesh.frustumCulled = false
   mesh.castShadow = layer === 4
@@ -577,13 +607,15 @@ function batch(scene, vehicles) {
         vertexColors: true,
         map: assets.player.getObjectByName('body').material.map ?? null,
       })
+  const cars = groupSizes.moving + groupSizes.park + groupSizes.bus + groupSizes.rail
   const near = vehicles
-    ? actorBatch(scene, name, 1250, 155000, 430000, material, 3)
-    : actorBatch(scene, name, 960, 185000, 560000, material, 3)
-  const capacity = vehicles ? 240 : 960
-  const distant = actorBatch(scene, name + ' distant', capacity, 24576, 80000, material, 0)
+    ? actorBatch(scene, name, cars * 15, 178000, 502000, material, 3)
+    : actorBatch(scene, name, 960 + 9 * extraWalkers, 185000, 560000, material, 3)
+  const capacity = vehicles ? cars : 960 + 9 * extraWalkers
+  const distant = actorBatch(scene, name + ' distant', capacity, 26000, 82000, material, 0)
   const casters = actorBatch(scene, name + ' shadows', capacity, 24576, 80000, material, 4)
-  const state = new T.Color()
+  const state = new T.Vector4()
+  const hydraulics = vehicles && northHydraulics(scene, assets, near, distant, annotate)
   function attach(actor) {
     actor.parts = []
     actor.obj.visible = false
@@ -637,16 +669,17 @@ function batch(scene, vehicles) {
         const mesh = level === 1 ? near.mesh : distant.mesh
         mesh.setColorAt(
           level === 1 ? id : low,
-          state.setRGB(
-            actor.mode === 'park' ? 0 : 1,
+          state.set(
+            actor.mode === 'park' && !(actor.custom && actor.bass) ? 0 : 1,
             actor.brake ? 1 : 0,
             actor.mode === 'traffic' ? actor.indicator : 0,
+            actor.custom ? actor.lacquer + actor.bass * 0.5 : 0,
           ),
         )
       }
     }
   }
-  return { attach, update }
+  return { attach, update, hydraulics }
 }
 
 function contactBatch(scene) {
@@ -717,10 +750,17 @@ function lightSprites(scene) {
     light.setXYZW(n++, color.r, color.g, color.b, size)
   }
   function emit(c, t) {
-    if (c.mode === 'park') return
+    if (c.mode === 'park' && !(c.custom && c.bass)) return
     const [front, x, y, rear, rx, ry] = c.lens
     const warm = Math.max(lighting.value * 0.55, wetness.value * 0.52)
     for (const sign of x ? [-1, 1] : [1]) {
+      if (c.custom && c.lod === 1) {
+        for (const offset of [0.546, 0.794])
+          lamp(c.body, sign * offset, 0.697, -2.55, 0xffe3ab, warm * 0.81, 1.17)
+        for (const offset of [0.438, 0.628, 0.818])
+          lamp(c.body, sign * offset, 0.697, 2.55, 0xff3120, c.brake ? 1.04 : warm * 0.48, 0.81)
+        continue
+      }
       lamp(c.obj, sign * x, y, -front - 0.04, 0xffe3ab, warm, 1.42)
       if (c.model === 'hero') {
         for (const dx of [-0.123, 0.123])
@@ -749,11 +789,42 @@ function lightSprites(scene) {
   return { emit, finish }
 }
 
+// Track the hand after applying the pedestrian rig. Decouple the shaft
+// orientation from the wrist so the umbrella stays upright at every stride.
+function umbrellas(scene) {
+  const mesh = new T.InstancedMesh(
+    assets.ctstreet.getObjectByName('Umbrella').geometry,
+    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+    groupSizes.ped + extraWalkers,
+  )
+  mesh.name = 'Rain umbrellas'
+  mesh.layers.set(3)
+  mesh.layers.enable(5)
+  mesh.castShadow = mesh.receiveShadow = true
+  mesh.frustumCulled = false
+  mesh.count = 0
+  scene.add(mesh)
+  const colors = [0xc83232, 0x216854, 0xffbf34, 0x34549a, 0x343342, 0xc95667, 0xcf3321, 0x487c95].map(
+    (x) => new T.Color(x),
+  )
+  const handle = new T.Object3D()
+  function hold(ped) {
+    handle.position.set(0.011, -0.308, -0.06).applyMatrix4(ped.joints[2].matrixWorld)
+    handle.rotation.set(0.16 + 0.035 * Math.cos(ped.phase), ped.yaw, -0.123, 'YXZ')
+    handle.scale.setScalar(ped.scale)
+    handle.updateMatrix()
+    mesh.setMatrixAt(mesh.count, handle.matrix)
+    mesh.setColorAt(mesh.count++, colors[ped.id % colors.length])
+  }
+  return { mesh, hold }
+}
+
 export function actorRenderer(scene) {
   const traffic = batch(scene, true),
     walkers = batch(scene, false)
   const contact = contactBatch(scene),
     glow = lightSprites(scene)
+  const rain = umbrellas(scene)
   // Keep the number of dynamic lights constant to avoid shader recompilation at dusk.
   const beams = [-1, 1].map((side) => {
     const lamp = new T.SpotLight(0xffebb9, 0, 48, 0.375, 0.77, 1.42)
@@ -761,19 +832,32 @@ export function actorRenderer(scene) {
     scene.add(lamp, lamp.target)
     return lamp
   })
-  function draw(g, dt, t, cars, crowd, patrol) {
+  function draw(g, dt, t, cars, crowd, patrol, eye) {
+    // Photo mode normally stops the world clock. A moving camera can still
+    // follow live traffic when the simulation is stepped for a recording.
+    const still = g.photo && t === vehicleTime.value
     vehicleTime.value = t
     movingLights(g, cars, patrol)
     lighting.value = damping(lighting.value, Number(g.profile.night) || 0, 4, dt)
-    if (g.photo) dt = 0
+    if (still) dt = 0
     const inCab = g.cockpit && (!g.photo || g.lens.distance < 2.8)
     contact.count = 0
+    traffic.hydraulics.floor.count = 0
     for (const c of cars) {
-      const d2 = (c.x - g.p.x) ** 2 + (c.z - g.p.z) ** 2
+      const d2 = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2
       const visible = c.active !== false && d2 < 245 * 245 && !(inCab && c === g.p)
       if (visible || (inCab && c === g.p)) drawCar(c, dt, t)
       if (c.parts) {
+        if (visible && c.model === 'sedan' && (c.lowrider || c.stereo || c.custom))
+          traffic.hydraulics.pose(
+            c,
+            t,
+            !g.stars && c !== g.car && rush(c, g.profile.night),
+            d2,
+            g.sound.nightlife,
+          )
         traffic.update(c, visible, d2)
+        if (c.custom && c.lod === 1) traffic.hydraulics.detail(c, lighting.value)
         if (visible) contact.setMatrixAt(contact.count++, c.shadow.matrixWorld)
       } else {
         c.obj.visible = visible
@@ -782,19 +866,42 @@ export function actorRenderer(scene) {
       if (inCab && c === g.p) c.obj.updateMatrixWorld(true)
       if (visible) glow.emit(c, t)
     }
+    traffic.hydraulics.finish()
     for (const c of patrol) {
       drawCar(c, dt, t)
       c.obj.updateMatrixWorld(true)
       glow.emit(c, t)
     }
     glow.finish()
+    rain.mesh.count = 0
+    const goingOut = g.city.nightlife.walkers
+    goingOut.length = 0
     for (const ped of crowd) {
-      const d2 = (ped.x - g.p.x) ** 2 + (ped.z - g.p.z) ** 2
+      const d2 = (ped.x - eye.x) ** 2 + (ped.z - eye.z) ** 2
       const visible = ped.active && d2 < 104 * 104
-      if (visible) drawPerson(ped, dt)
-      walkers.update(ped, visible, d2)
+      const local = visible && !ped.bike && !!rush(ped, g.profile.night)
+      const dressed = local && ped.type !== 'ped7' && ped.id % 11 !== 9
+      const carry =
+        visible &&
+        !ped.bike &&
+        wetness.value > 0.39 &&
+        ped.type !== 'ped7' &&
+        ped.id % 4 !== 2 &&
+        (inChinatown(ped.x, ped.z) || (local && ped.id % 3 === 0))
+      if (visible) drawPerson(ped, dt, carry)
+      walkers.update(ped, visible && !dressed, d2)
+      if (dressed) {
+        ped.obj.updateMatrixWorld(true)
+        ped.nodes ??= [ped.body, ...ped.limbs, ...ped.joints]
+        ped.look = (ped.id * 5 + Math.floor(ped.id / 8)) % 8
+        ped.dye = (ped.id * 7 + Math.floor(ped.id / 5)) % 21
+        goingOut.push(ped)
+      }
+      if (carry) rain.hold(ped)
       if (visible) contact.setMatrixAt(contact.count++, ped.shadow.matrixWorld)
     }
+    rain.mesh.visible = rain.mesh.count > 0
+    if (rain.mesh.visible) rain.mesh.instanceColor.needsUpdate = rain.mesh.instanceMatrix.needsUpdate = true
     contact.instanceMatrix.needsUpdate = true
     const p = g.p
     for (let i = 0; i < 2; i++) {

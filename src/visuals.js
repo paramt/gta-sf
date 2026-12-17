@@ -7,6 +7,20 @@ import { streetTiles } from './terrain.js'
 import { cityLots, districts } from './districts.js'
 import { streetscape } from './streetscape.js'
 import { night } from './surfaces.js'
+import { northChurch } from './northChurch.js'
+import { northSentinel } from './northSentinel.js'
+import { northAvenue } from './northAvenue.js'
+import { northPark } from './northPark.js'
+import { northRetail } from './northRetail.js'
+import { northCrowds } from './northCrowds.js'
+import { northStages } from './northStage.js'
+import { ctGate } from './ctGate.js'
+import { ctTowers } from './ctTowers.js'
+import { ctRetail } from './ctRetail.js'
+import { streetKit, furnishGrant } from './ctStreet.js'
+import { chinaMarkets } from './ctMarkets.js'
+import { fitSidewalks } from './ctPaths.js'
+import { portsmouth } from './ctSquare.js'
 export { environment } from './atmosphere.js'
 export const assets = {}
 export async function preload(progress) {
@@ -14,6 +28,9 @@ export async function preload(progress) {
     'landscape hero architecture landmarks icons fronts housefronts thresholds planting sedan van taxi compact ipace ojai police player ped1 ped2 ped3 ped4 ped5 ped6 ped7 ped8 signals bus streetcar cyclist interiors foliage cockpit vehicles-low waymo-low player-low ped1-low ped2-low ped3-low ped4-low ped5-low ped6-low ped7-low ped8-low cyclist-low'.split(
       ' ',
     )
+  list.push('northchurch', 'northpark', 'northsentinel', 'northtrim')
+  list.push('nightwear', 'nightwear-low', 'northcruiser', 'northstage')
+  list.push('ctgate', 'ctstreet', 'cttowers')
   const loader = new GLTFLoader()
   let ready = 0
   await Promise.all(
@@ -46,6 +63,7 @@ export async function preload(progress) {
             'housefronts',
             'thresholds',
             'planting',
+            'northtrim',
           ].includes(key)
         )
           assets[o.name] = o
@@ -59,14 +77,38 @@ export function cityscape(scene) {
   const lots = cityLots()
   const skyAccess = visibility(lots)
   const terrain = streetTiles(scene, assets)
+  const shops = northRetail(scene, assets, lots)
+  const markets = ctRetail(scene, assets, lots)
   const buildings = districts(scene, assets, lots)
   const props = streetscape(scene, assets, lots.collider)
+  const kit = streetKit(scene, assets)
+  const grant = furnishGrant(scene, kit, lots)
+  const bands = northStages(scene, assets, lots)
+  const nightlife = northCrowds(scene, assets, lots, bands.stages)
+  const local = [
+    ctGate(scene, assets, lots),
+    ctTowers(scene, assets, lots),
+    chinaMarkets(scene, lots, kit),
+    portsmouth(scene, assets, lots, kit),
+    kit.finish(),
+    (p, time, rebuild) => grant(p, rebuild),
+    northChurch(scene, assets, lots),
+    northSentinel(scene, assets),
+    northAvenue(scene),
+    northPark(scene, assets, lots),
+    shops,
+    bands.update,
+    nightlife.update,
+    markets,
+  ]
+  fitSidewalks(lots)
   let x = Infinity,
     y = Infinity,
     z = Infinity,
     last = 0
   function cull(p, yaw, time, mode, photoDt) {
-    if ((p.x - x) ** 2 + (p.z - z) ** 2 > 23 * 23 || Math.abs(p.y - y) > 48) {
+    const rebuild = (p.x - x) ** 2 + (p.z - z) ** 2 > 23 * 23 || Math.abs(p.y - y) > 48
+    if (rebuild) {
       y = p.y
       x = p.x
       z = p.z
@@ -75,15 +117,17 @@ export function cityscape(scene) {
       skyAccess(p)
       terrain(p)
       buildings(p)
-      props.rebuild(p)
+      props.rebuild(p, nightlife.occupied)
     }
     const goal = [0, 0.42, 1][Number(mode)] || 0
     night.value = last ? T.MathUtils.damp(night.value, goal, 3.7, photoDt ?? time - last) : goal
     last = time
+    for (const tick of local) tick(p, time, rebuild)
     props.animate(time)
   }
   return {
     lots,
+    nightlife,
     blocks: lots.blocks,
     cull,
     refreshHome(b) {

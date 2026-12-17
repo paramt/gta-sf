@@ -600,3 +600,31 @@ Surface scans and sky panoramas from Poly Haven
     https://polyhaven.com/a/industrial_sunset_puresky
   Qwantani Moonrise, Greg Zaal and Jarod Guest
     https://polyhaven.com/a/qwantani_moonrise_puresky
+
+North Beach street music
+  Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+    https://creativecommons.org/licenses/by/4.0/
+  Full recordings downmixed to mono, level adjusted and MP3 encoded.
+  In-game playback loops, pans and filters the music by position. Car
+  stereos boost the bass. The in-game acts are fictional.
+
+  Sidewalk stages and club entrances · Kevin MacLeod (incompetech.com)
+  On the Cool Side
+    https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100124
+  Just As Soon
+    https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100185
+  Off to Osaka
+    https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100128
+  Cut and Run
+    https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100851
+  Ethernight Club
+    https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN2100002
+
+  Car stereos · The Remixes via Free Music Archive
+  I Insist (J. Glaze Remix) · Kellee Maize and J. Glaze Productions
+    https://freemusicarchive.org/music/Kellee_Maize__J_Glaze_Productions/The_Remixes/I_Insist_J_Glaze_Remix/
+  In Tune - Remix 2 (2017 brand new!) · Kellee Maize
+    https://freemusicarchive.org/music/Kellee_Maize/The_Remixes/In_Tune_-_Remix_2/
+    https://www.kelleemaize.com/music
+
+  Crowd, claps and table sounds synthesized separately in tools/sidewalk.mjs.

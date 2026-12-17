@@ -1,0 +1,113 @@
+// One day on Grant. The free camera uses city coordinates and a target in
+// metres. Three of the cuts run the car physics and its own camera rig.
+const bush = [3032.5, -2814, 0.16]
+const california = [3013, -2969, 0.16]
+const clay = [2965, -3272, 0.16]
+const washington = [2948, -3388, 0.16]
+export const shots = [
+  {
+    name: 'gate',
+    length: 111,
+    origin: bush,
+    from: [3036.1, 31.94, -2841.7, 3033, 32.94, -2852.09, 33],
+    to: [3036, 25.46, -2834.7, 3033, 28.98, -2852.09, 49],
+  },
+  {
+    name: 'towers',
+    length: 106,
+    origin: california,
+    from: [3025, 66, -3035, 2984, 42, -3053, 64],
+    to: [3011, 44, -3042, 2990, 41, -3055, 65],
+  },
+  { name: 'drive', length: 104, origin: [3013, -2973, 0.16], drive: true, speed: 7.9 },
+  {
+    name: 'corner',
+    length: 91,
+    origin: california,
+    from: [3017, 30.76, -3049, 2990, 42, -3057, 69],
+    to: [3008, 31.42, -3043, 2986, 40.11, -3057, 66],
+  },
+  {
+    name: 'park',
+    length: 93,
+    origin: clay,
+    from: [3042.8, 19.59, -3287.1, 3041.7, 21.8, -3306, 48],
+    to: [3040.42, 19.76, -3295.5, 3042.2, 21.31, -3306, 54],
+  },
+  {
+    name: 'chess',
+    length: 78,
+    origin: clay,
+    from: [3042.83, 19.59, -3303.81, 3040.7, 19.13, -3305.55, 53],
+    to: [3041.8, 19.51, -3303.25, 3040.45, 19.03, -3305.55, 54],
+  },
+  {
+    name: 'temples',
+    length: 102,
+    origin: clay,
+    hour: 1,
+    from: [2936.8, 31.6, -3157, 2923, 34, -3241, 52],
+    to: [2933.52, 32, -3173, 2925, 36, -3192, 55],
+  },
+  {
+    name: 'bao',
+    length: 79,
+    origin: clay,
+    hour: 1,
+    from: [2980, 26.32, -3190.28, 2983.4, 26.04, -3194.8, 47],
+    to: [2981.19, 26.15, -3192.3, 2983.4, 25.76, -3194.8, 49],
+  },
+  {
+    name: 'alley',
+    length: 99,
+    origin: washington,
+    hour: 1,
+    from: [2881.43, 30.5, -3345.1, 2873, 30.9, -3387, 68],
+    to: [2879.01, 30.3, -3358.1, 2873, 30.1, -3395, 67],
+  },
+  {
+    name: 'cookies',
+    length: 78,
+    origin: washington,
+    hour: 2,
+    from: [2876.4, 29.5, -3389.5, 2872.35, 29.6, -3397, 66],
+    to: [2876.1, 29.33, -3392.4, 2872.26, 29.78, -3396, 67],
+  },
+  {
+    name: 'neon',
+    length: 86,
+    origin: washington,
+    hour: 2,
+    from: [2960, 26.25, -3303, 2954, 26, -3343, 57],
+    to: [2957.39, 25.71, -3315, 2950, 27.2, -3357, 49],
+  },
+  {
+    name: 'lanterns',
+    length: 99,
+    hour: 2,
+    wet: true,
+    origin: clay,
+    from: [2975.01, 28.91, -3209, 2961, 31.2, -3295, 52],
+    to: [2972.46, 29.23, -3223, 2961, 27.2, -3295, 55],
+  },
+  {
+    name: 'cockpit',
+    length: 100,
+    origin: [2965, -3265, 0.16],
+    hour: 2,
+    wet: true,
+    drive: true,
+    dashboard: true,
+    speed: 9.1,
+  },
+  { name: 'night', length: 121, origin: [2951, -3362, 0.16], hour: 2, wet: true, drive: true, speed: 8.5 },
+  {
+    name: 'dragon',
+    length: 100,
+    origin: bush,
+    hour: 2,
+    wet: true,
+    from: [3036.6, 25.3, -2827.9, 3032.6, 29.1, -2852, 45],
+    to: [3035.74, 25.28, -2836.93, 3033, 28.87, -2852.09, 45],
+  },
+]

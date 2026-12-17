@@ -1,13 +1,20 @@
 // Turn the production build into a self-contained document that also works under file://.
 import { gzipSync } from 'node:zlib'
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
-const streets = process.argv.includes('--streets')
-const bundle = streets ? 'dist/streets' : 'dist'
+import { soundIds } from '../src/northRecords.js'
+const edition = ['chinatown', 'north-beach'].find((name) => process.argv.includes('--' + name))
+const name = edition === 'chinatown' ? 'Chinatown' : 'North Beach'
+const streets = edition || process.argv.includes('--streets')
+const bundle = edition ? 'dist/' + edition : streets ? 'dist/streets' : 'dist'
 const data = streets ? 'public' : 'dist'
-const out = streets ? 'Bayline-Streets.html' : 'Bayline.html'
+const out = edition
+  ? 'Bayline-' + name.replaceAll(' ', '-') + '.html'
+  : streets
+    ? 'Bayline-Streets.html'
+    : 'Bayline.html'
 if (streets) {
   const { build } = await import('vite')
-  await build({ build: { outDir: bundle, copyPublicDir: false } })
+  await build({ mode: edition || 'production', build: { outDir: bundle, copyPublicDir: false } })
 }
 function path(file) {
   return (file.startsWith('/assets/') || file === '/index.html' ? bundle : data) + file
@@ -15,6 +22,8 @@ function path(file) {
 const source = (file) => readFileSync(path(file), 'utf8')
 const encode = (file) => readFileSync(path(file)).toString('base64')
 let page = source('/index.html')
+if (edition)
+  page = page.replace('<title>Bayline — San Francisco</title>', '<title>Bayline — ' + name + '</title>')
 page = page.replace(/<script type="module" crossorigin src="(.*?)"><\/script>/, (_, file) => {
   const js = source(file).replaceAll('</script', '<\\/script')
   return '<script type="module">' + js + '</script>'
@@ -28,6 +37,10 @@ page = page.replace(/<link rel="stylesheet" crossorigin href="(.*?)">/, (_, file
 })
 page = page.replace('href="/bay.svg"', 'href="data:image/svg+xml;base64,' + encode('/bay.svg') + '"')
 let embeds = '<script type="text/plain" id="notices">' + source('/notices.txt') + '</script>'
+for (const id of soundIds) {
+  const mp3 = readFileSync('src/sounds/' + id + '.mp3').toString('base64')
+  embeds += '<script type="text/plain" id="sound-' + id + '">data:audio/mpeg;base64,' + mp3 + '</script>'
+}
 for (const file of readdirSync(data + '/models')) {
   if (!file.endsWith('.glb') || file === 'architecture-low.glb') continue
   embeds +=

@@ -1,7 +1,8 @@
 // A moving ortho height map from the same walls used for collisions. It estimates
 // how much of the sky reaches a point between buildings, even behind the camera.
 import * as T from 'three'
-import { footprints, trees } from './city.js'
+import { trees } from './city.js'
+import { gx, gz } from './stock.js'
 export const skylineOrigin = { value: new T.Vector2() }
 export const skylineField = { value: null }
 
@@ -33,8 +34,8 @@ export function visibility(lots) {
     let start = 0
     for (const end of b.ends || [b.n]) {
       for (let i = start; i < end; i++) {
-        const x = b.x + footprints.getInt16(b.offset + 4 * i, true) * 0.1
-        const z = b.z + footprints.getInt16(b.offset + 4 * i + 2, true) * 0.1
+        const x = gx(b, i)
+        const z = gz(b, i)
         if (i === start) ctx.moveTo(x, z)
         else ctx.lineTo(x, z)
       }

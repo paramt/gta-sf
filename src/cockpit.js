@@ -192,6 +192,7 @@ function mirrors(parts, world) {
   if (!world) return () => {}
   const target = new T.WebGLRenderTarget(384, 96)
   const rear = new T.PerspectiveCamera(26, 4, 0.23, 35000)
+  rear.layers.enable(2)
   rear.layers.enable(3)
   let last = -1
   for (const mesh of [parts.rearGlass, parts.wingGlass]) {

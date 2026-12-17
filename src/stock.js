@@ -5,6 +5,11 @@ import inventory from '../tools/geo/assessor-stats.json' with { type: 'json' }
 import { monuments } from './icons.js'
 
 export const signatureSites = [
+  [7662, 'Sing Chong Building', 30.7],
+  [4867, 'Sing Fat Building', 29.4],
+  [2205, "Old Saint Mary's Cathedral", 35.2],
+  [1265, 'Saints Peter and Paul Church', 58.22],
+  [46496, 'Sentinel Building', 32.82],
   [687, 'Transamerica Pyramid', 260],
   [548, 'Salesforce Tower', 326],
   [6230, 'Coit Tower', 64],
@@ -129,6 +134,8 @@ export function readStock(visit) {
       r: Math.sqrt(w * w + d * d) * 2 + 0.13,
       tint: (Math.imul(id, 2654435761) >>> 0) / 4294967296,
     }
+    if (id === 7164 || id === 8475) gateSetback(b)
+    if (id === 664) separateFootbridge(b)
     if (name && !names.has(name)) {
       knownPlaces.push(b)
       names.add(name)
@@ -137,10 +144,48 @@ export function readStock(visit) {
   }
   if (at !== f.byteLength) throw new Error('Building stream size mismatch')
 }
+
+// In the height survey the pedestrian bridge across Kearny shares the
+// hotel's footprint. Raising it to the hotel's full height cuts both the
+// roadway and Portsmouth Square in two. Keep the roof triangulation intact
+// by returning the bridge vertices to the two jambs of the western wall.
+function separateFootbridge(b) {
+  const vertices = new Float64Array(b.nv * 2)
+  for (let i = 0; i < b.nv; i++) {
+    const j = i > 20 && i < 28 ? (i < 25 ? 20 : 28) : i
+    vertices[2 * i] = gx(b, j)
+    vertices[2 * i + 1] = gz(b, j)
+  }
+  b.court = vertices
+}
+
+// The simplified Grant centerline leaves just 0.81 m of sidewalk by the
+// eastern pedestrian portal. Ease both fronts back to 8.9 m from its axis,
+// keeping the rear lot lines and scaling the triangulated roofs with the walls.
+// The source survey stays intact across loads.
+function gateSetback(b) {
+  const depth = b.id === 7164 ? 4.1 : 2.53
+  const vertices = new Float64Array(b.nv * 2)
+  for (let i = 0; i < b.nv; i++) {
+    const x = gx(b, i)
+    const z = gz(b, i)
+    const t = 0.5 + ((x - b.x) * b.s + (z - b.z) * b.c) / (2 * b.d)
+    vertices[i * 2] = x - t * b.s * depth
+    vertices[i * 2 + 1] = z - t * b.c * depth
+  }
+  b.court = vertices
+  b.x -= (b.s * depth) / 2
+  b.z -= (b.c * depth) / 2
+  b.d -= depth / 2
+  b.y = ground(b.x, b.z)
+}
+
 export function gx(b, i) {
+  if (b.court) return b.court[i * 2]
   return b.x + footprints.getInt16(b.offset + 4 * i, true) * 0.1
 }
 export function gz(b, i) {
+  if (b.court) return b.court[i * 2 + 1]
   return b.z + footprints.getInt16(b.offset + 4 * i + 2, true) * 0.1
 }
 export function roofRise(b, i) {

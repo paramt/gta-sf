@@ -17,6 +17,15 @@ import { angleDelta, orientation, carOverlap, heading, damping, confine } from '
 import { makeCar, person, drawPerson, actorRenderer } from './actorVisuals.js'
 import { beginRoute, advance, planSpeed, signals, spawnAreas } from './streetRoutes.js'
 import { groupSizes, trafficModel } from './fleet.js'
+import {
+  extraWalkers,
+  rush,
+  procession,
+  trafficConflict,
+  clearsCurb,
+  footTraffic,
+  eveningSedan,
+} from './northTraffic.js'
 
 export { makeCar, drawCar, drawPerson } from './actorVisuals.js'
 const random = seedRandom(178),
@@ -41,7 +50,7 @@ function align(car) {
 // the player, even after the player abandons a traffic car on another street.
 function streetLife(scene, render, hero, cars, crowd) {
   const groups = {}
-  for (const [name, size] of Object.entries(groupSizes)) {
+  for (const [name, size] of Object.entries({ ...groupSizes, ped: groupSizes.ped + extraWalkers })) {
     const group = (groups[name] = [])
     for (let i = 0; i < size; i++) {
       let actor
@@ -74,11 +83,42 @@ function streetLife(scene, render, hero, cars, crowd) {
     a.x = a.z = 1e6
     a.v = 0
     a.edge = null
+    a.lowrider = false
+    a.stereo = 0
   }
-  // Seed the Hyde and California cable stops as a small queue. Once moving,
+  // On arrival in Chinatown, give the first shoppers the two curbs on
+  // Grant, and place a cable car at the uphill California stop. They join
+  // normal traffic after spawning, with the regular actor and spacing caps.
+  function grantStop(p) {
+    if (Math.abs(p.x - 2980) > 104 || p.z > -2810 || p.z < -3615) return
+    const focus = nearest(p.x, p.z, (e) => e.name === 'Grant Ave')
+    if (!focus || focus.d > 82) return
+    const cable = nearest(2967, -3041, (e) => e.name === 'California St' && e.rail)
+    const offsets = [8, 14, 23, 31, 36, 46, 59, 74, -9, -22, -35, -41]
+    const storefronts = offsets.map((offset) => {
+      const { road: r, t: along } = nearest(
+        focus.x - 0.16 * offset,
+        focus.z - offset,
+        (e) => e.name === 'Grant Ave',
+      )
+      if (along < 7.5 || r.len - along < 7.5 || r.p.z > -2846) return
+      return { r, along, dir: offset % 3 ? 1 : -1 }
+    })
+    return (actor) => {
+      if (actor.group === 'rail' && actor.id === 0 && dist(p, cable) < 280)
+        return { r: cable.road, along: cable.t, dir: -1 }
+      if (actor.group !== 'ped') return
+      const place = storefronts[actor.id]
+      if (!place) return
+      actor.side = (actor.id % 2 === 0 ? 1 : -1) * place.dir
+      return place
+    }
+  }
+  // Seed the Hyde, California and Columbus cable stops as a small queue. Once moving,
   // the same traffic controller takes over as on every other street.
   function cableStop(p) {
-    if (![spots[0], spots[2]].some((s) => dist(s, p) < 4)) return
+    const north = spots.find((s) => s.name === 'North Beach')
+    if (![spots[0], spots[2], north].some((s) => s && dist(s, p) < 4)) return
     const anchor = nearest(p.x, p.z, (r) => r.rail)
     if (!anchor || anchor.d > 6) return
     const { road: r, t } = anchor
@@ -111,30 +151,43 @@ function streetLife(scene, render, hero, cars, crowd) {
     }
   }
   const last = { x: 1e6, z: 1e6 }
-  let next = 0
-  function seed(p, current, time) {
+  let next = 0,
+    lastRush = 0,
+    lastHour
+  function seed(p, current, time, hour) {
     const delta = squareDistance(last, p)
-    if (time < next && delta < 22 * 22) return
-    next = time + 1.15
+    const busy = rush(p, hour)
+    const change = lastRush !== busy
+    if (!change && time < next && delta < 22 * 22) return
+    // Selecting sunset in the menu should bring the same traffic as
+    // travelling here at sunset. Never replace nearby drivers on the move.
+    const sundown = busy && lastHour === 0 && lastRush === 0
+    lastHour = hour
+    lastRush = busy
+    next = time + (busy ? 0.78 : 1.15)
     last.x = p.x
     last.z = p.z
     const resetArea = delta > 106 * 106
-    const scheduled = resetArea && cableStop(p)
-    const { sample, lengths } = spawnAreas(p)
+    const scheduled = resetArea && (cableStop(p) || grantStop(p))
+    const cruise = (resetArea || sundown) && busy && procession(p)
+    const { sample, lengths } = spawnAreas(p, busy)
     const targets = {
       moving: Math.ceil(lengths.moving / 80),
       park: Math.ceil(lengths.park / 39),
       rail: Math.ceil(lengths.rail / 331),
       bus: Math.ceil(lengths.bus / 611),
-      ped: Math.ceil(lengths.ped / 14),
+      ped: Math.min(Math.ceil(lengths.ped / 14), groupSizes.ped + Math.round(extraWalkers * busy)),
       bike: Math.ceil(lengths.bike / 137),
     }
     for (const a of [...cars, ...crowd]) {
       if (a === hero || a === current || !a.active) continue
       const d = squareDistance(a, p)
-      if (d > (a.type ? 151 * 151 : 338 * 338) || (a.ended && d > 153 * 153)) retire(a)
+      const range = a.type ? (busy ? 121 : 151) : busy && !a.transit ? 219 : 338
+      if (d > range ** 2 || (a.ended && d > 153 * 153) || (sundown && !a.transit && d > 78 ** 2)) retire(a)
     }
-    for (const name of ['rail', 'bus', 'park', 'moving', 'ped', 'bike']) {
+    for (const name of busy
+      ? ['rail', 'moving', 'park', 'bus', 'ped', 'bike']
+      : ['rail', 'bus', 'park', 'moving', 'ped', 'bike']) {
       const group = groups[name]
       const ped = name === 'ped' || name === 'bike',
         park = name === 'park'
@@ -142,7 +195,12 @@ function streetLife(scene, render, hero, cars, crowd) {
       for (const a of group) if (a.active) active++
       let available = clamp(targets[name], 0, group.length) - active
       if (available <= 0) continue
-      for (const a of group) {
+      // Give the scheduled sedan its lane before filling the regular pool.
+      const order =
+        cruise && (park || name === 'moving')
+          ? group.slice().sort((a, b) => Number(b.model === 'sedan') - Number(a.model === 'sedan'))
+          : group
+      for (const a of order) {
         if (available <= 0) break
         if (a.active || a === current) continue
         a.side = random() < 0.5 ? 1 : -1
@@ -150,8 +208,8 @@ function streetLife(scene, render, hero, cars, crowd) {
         a.ended = false
         a.brake = false
         let placed = false,
-          slot = scheduled && scheduled(a)
-        for (let k = 0; k < 19; k++) {
+          slot = (cruise && cruise(a)) || (scheduled && scheduled(a))
+        for (let k = 0; k < (busy ? 29 : 19); k++) {
           if (k) slot = null
           const opt = slot || sample(name)
           if (!opt) break
@@ -161,7 +219,17 @@ function streetLife(scene, render, hero, cars, crowd) {
           if (park && inDriveway(curbCuts(r, dir * a.side), along, a.halfLength + 0.12)) continue
           beginRoute(a, r, dir, along)
           const d = squareDistance(p, a)
-          if (!resetArea && d < (ped ? 103 : 241) ** 2) continue
+          if (park && busy && r.name === 'Columbus Ave' && !slot) {
+            // Keep loading zones open by the bandstand and the hotel door.
+            if (
+              (a.x - 2804) ** 2 + (a.z + 3775) ** 2 < 8.1 ** 2 ||
+              (a.x - 2782) ** 2 + (a.z + 3794) ** 2 < 7.5 ** 2
+            )
+              continue
+          }
+          if (busy && !a.transit && d > (ped ? 116 : 215) ** 2) continue
+          if (!resetArea && !sundown && d < (busy ? (ped ? 67 : 103) : ped ? 103 : 241) ** 2) continue
+          if (sundown && !resetArea && !slot && d < (ped ? 11 : 24) ** 2) continue
           if (d < (ped ? 3 : 8.5) ** 2) continue
           // A freeway car needs room to brake if the player just arrived at rest.
           if (!ped && !park && r.kind.startsWith('motorway') && d < 87 * 87) {
@@ -169,7 +237,7 @@ function streetLife(scene, render, hero, cars, crowd) {
             const side = (a.x - p.x) * Math.cos(a.yaw) - (a.z - p.z) * Math.sin(a.yaw)
             if (forward > 0 && Math.abs(side) < 3.2) continue
           }
-          if (!slot && !ped && !park && d < 52 * 52) {
+          if (!slot && !ped && !park && d < (busy ? 27 : 52) ** 2) {
             const lateral = (a.x - p.x) * Math.cos(p.yaw) - (a.z - p.z) * Math.sin(p.yaw)
             const ahead = (p.x - a.x) * Math.sin(p.yaw) + (p.z - a.z) * Math.cos(p.yaw)
             if (ahead > 0 && Math.abs(lateral) < 3.3) continue
@@ -177,15 +245,9 @@ function streetLife(scene, render, hero, cars, crowd) {
           const floor = actorHeight(a)
           if (floor < 0.1) continue
           if (ped) {
-            if (crowd.some((b) => b.active && squareDistance(a, b) < 1.44)) continue
+            if (crowd.some((b) => b.active && squareDistance(a, b) < (busy ? 0.86 : 1.44))) continue
           } else {
-            if (
-              cars.some(
-                (b) =>
-                  b.active && squareDistance(a, b) < (a.halfLength + b.halfLength + (park ? 0.85 : 3.4)) ** 2,
-              )
-            )
-              continue
+            if (cars.some((b) => trafficConflict(a, b, park, busy))) continue
           }
           placed = true
           break
@@ -197,8 +259,12 @@ function streetLife(scene, render, hero, cars, crowd) {
         a.active = true
         available--
         a.air = a.vy = a.steer = a.drift = a.v = 0
-        a.previousV = 0
+        a.previousV = a.clearing = 0
         a.nextPause = time + 1 + random() * 18
+        if (a.model === 'sedan' && rush(a, hour)) {
+          eveningSedan(a, cars, slot, random)
+          a.busy = true
+        }
         if (park) align(a)
         else {
           a.v = a.cruise = planSpeed(a, time)
@@ -221,8 +287,9 @@ function streetLife(scene, render, hero, cars, crowd) {
 function drivers(cars) {
   let deadline = 0
   const leases = new Map()
-  // Give an unsignalled junction to one approach at a time. The permit
-  // follows the lead vehicle until its rear bumper clears the crossing.
+  // Give an unsignalled junction to one approach at a time. At busy
+  // intersections the same permit protects a car already turning through
+  // the lights when another approach gets its green.
   function reserve(active, t) {
     for (const [node, lease] of leases) {
       const c = lease.owner
@@ -238,9 +305,10 @@ function drivers(cars) {
     for (const c of active) {
       if (c.mode !== 'traffic') continue
       const e = c.edge
-      if (!e.next || e.node.links.length < 3 || e.plan?.signal || e.r.len < 17) continue
+      if (!e.next || e.node.links.length < 3 || (e.plan?.signal && !c.busy) || e.r.len < 17) continue
       const remaining = e.r.len - c.travel
       const mark = remaining - (e.plan?.stop || 6.6) - c.halfLength - 1
+      if (e.plan?.signal && (mark < -0.65 || c.cruise < 0.2 || c.cruise ** 2 < 8 * (mark + 0.5))) continue
       if (mark < 5 + c.v * 1.55) {
         // A car stranded inside the junction has a negative ETA and can
         // otherwise reacquire every expired lease. Give drivers waiting
@@ -258,7 +326,12 @@ function drivers(cars) {
       if (!lease) {
         leases.set(e.node, { owner: c, edge: e, expiry: t + 5.85 })
       } else if (lease.owner !== c && mark > -0.5) {
-        c.cruise = Math.min(c.cruise, Math.sqrt(Math.max(0, 8.9 * (mark - 0.26))))
+        const stream =
+          c.busy &&
+          lease.edge.r.name === e.r.name &&
+          Math.abs(e.turn) < 0.14 &&
+          Math.abs(lease.edge.turn) < 0.14
+        if (!stream) c.cruise = Math.min(c.cruise, Math.sqrt(Math.max(0, 8.9 * (mark - 0.26))))
       }
     }
   }
@@ -269,11 +342,19 @@ function drivers(cars) {
     deadline = t + 0.092
     const active = cars.filter((c) => c.active)
     if (g.walking) active.push(p)
-    for (const c of active) if (c.mode === 'traffic') c.cruise = planSpeed(c, t)
+    for (const c of active)
+      if (c.mode === 'traffic') {
+        c.busy = !!rush(c, g.profile.night) && !c.trip
+        c.cruise = planSpeed(c, t)
+        if (c.busy && !c.transit) c.cruise = Math.min(c.cruise, 8.7 * c.speed)
+      }
     reserve(active, t)
     for (const c of active) {
       if (c.mode !== 'traffic') continue
       const openSpeed = c.cruise
+      // Hold priority through the bend instead of losing it on the first
+      // frame the driver inches forward from a standstill.
+      if (c.busy && c.blocked > 4.2) c.clearing = t + 2.9
       let speed = openSpeed,
         obstacle
       const dx = -Math.sin(c.yaw),
@@ -299,6 +380,18 @@ function drivers(cars) {
         const reach = b.halfLength || 0.39
         // Include the side of a long vehicle when another car crosses its path.
         if (side > 1.88 + (1 - Math.abs(align)) * (reach - 0.55)) continue
+        if (c.busy && b.mode === 'park' && clearsCurb(c, b)) continue
+        if (
+          c.busy &&
+          b.mode === 'traffic' &&
+          align < 0.92 &&
+          b.v < 0.35 &&
+          (b.atLight || (t < c.clearing && c.id < b.id)) &&
+          c.travel > c.edge.line - 0.3
+        ) {
+          speed = Math.min(speed, 2.3)
+          continue
+        }
         const gap = along - c.halfLength - Math.max(0.65, reach * Math.abs(align)) - 0.82
         const drift = Math.max(0, b.v * align)
         const preferred = gap - 0.41 * c.v - (b.mode === 'controlled' ? 1.8 : 0)
@@ -368,7 +461,7 @@ function walkCrowd(crowd, g, dt, blocks) {
       a.alert = g.t + 1.38
     }
     a.stopped = Math.max(0, a.stopped - dt)
-    const goal = a.stopped ? 0 : planSpeed(a, g.t) * (a.alert > g.t ? 2.31 : 1)
+    const goal = a.stopped ? 0 : Math.min(a.pace, planSpeed(a, g.t) * (a.alert > g.t ? 2.31 : 1))
     a.v = damping(a.v, goal, 9, dt)
     if (a.v < 0.04) a.v = 0
     if (a.v > 0) advance(a, dt)
@@ -602,18 +695,23 @@ export function population(scene, blocks) {
   const drive = drivers(cars),
     collide = vehicleContact(cars)
   stream(hero, hero, 0)
+  let nextPace = 0
   function tick(g, dt) {
-    stream(g.p, g.car, g.t)
+    stream(g.p, g.car, g.t, g.profile.night)
+    if (g.t >= nextPace) {
+      footTraffic(crowd)
+      nextPace = g.t + 0.12
+    }
     drive(g, dt)
     collide(g, dt)
     walkCrowd(crowd, g, dt, blocks)
     chase(g, dt)
   }
-  function draw(g, dt, t) {
-    renderer.draw(g, dt, t, cars, crowd, patrol)
+  function draw(g, dt, t, eye = g.p) {
+    renderer.draw(g, dt, t, cars, crowd, patrol, eye)
     player.obj.visible = g.walking && (!g.eyeLevel || (g.photo && g.lens.distance > 2.2))
     if (player.obj.visible) drawPerson(player, g.photo ? 0 : dt)
-    lights(g.p, t)
+    lights(eye, t)
     flocks(g.p, t)
   }
   function closest(p) {

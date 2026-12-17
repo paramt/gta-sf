@@ -1,9 +1,24 @@
 // Directed travel over the municipal centerline survey. Ambient traffic plans
 // one turn ahead. Booked cars follow a chain of the same segments, in metres.
 import * as T from 'three'
+import { pathOffset } from './ctPaths.js'
 import { assets } from './visuals.js'
-import { roads, roadsNear, heightAt, clamp, seedRandom, dist } from './city.js'
+import {
+  roads,
+  roadsNear,
+  heightAt,
+  clamp,
+  seedRandom,
+  dist,
+  cornerSetback,
+  inNorthBeach,
+  detailedStreet,
+  grantCorridor,
+  avenueWidth,
+  roadDist,
+} from './city.js'
 import { damping, angleDelta } from './dynamics.js'
+import { crossingName, northSigns } from './northSigns.js'
 
 const random = seedRandom(259236)
 const speedLimits = {
@@ -28,15 +43,22 @@ function junction(node) {
   let j = null
   const approaches = node.links
     .map((i) => roads[i])
-    .filter((r) => r && !isFreeway(r) && r.width >= 7.8 && r.len > 16)
+    .filter((r) => r && !isFreeway(r) && avenueWidth(r) >= 7.8 && r.len > 16)
   if (approaches.length >= 3) {
     const main = approaches.reduce((a, b) => (speedLimits[a.kind] >= speedLimits[b.kind] ? a : b))
     const wide = approaches.filter((r) => Math.abs(cross(main.dx, main.dz, r.dx, r.dz)) > 0.5)
     if (wide.length) {
-      const side = Math.max(...wide.map((r) => r.width))
+      const side = Math.max(...wide.map(avenueWidth))
       const signal = speedLimits[main.kind] > 11 && side >= 8
       const drift = (Math.abs(Math.floor(node.x * 0.317 + node.z * 1.31)) % 212) * 0.1
-      j = { signal, main, side, drift }
+      // At the six-way crossings on Columbus, the two transversal streets
+      // also cross each other. Give each axis its own turn and enough room
+      // beyond the stop line for traffic to clear the diagonal.
+      const axes =
+        inNorthBeach(node.x, node.z) && approaches.length >= 5
+          ? [...new Set([main.name, ...approaches.map((r) => r.name)])]
+          : []
+      j = { signal, main, side, drift, axes }
     }
   }
   axisCache.set(node, j)
@@ -44,13 +66,21 @@ function junction(node) {
 }
 function signalPlan(node, road) {
   const j = junction(node)
-  if (!j || road.len < 16 || road.width < 7.8 || isFreeway(road)) return null
+  if (!j || road.len < 16 || avenueWidth(road) < 7.8 || isFreeway(road)) return null
+  if (j.axes.length === 3 && j.axes.includes(road.name)) {
+    return {
+      signal: true,
+      stop: Math.min(road.len * 0.41, 14.5),
+      offset: j.drift + 12 * j.axes.indexOf(road.name),
+      period: 36,
+    }
+  }
   const primary = Math.abs(cross(j.main.dx, j.main.dz, road.dx, road.dz)) < 0.5
   const stop = Math.min(road.len * 0.45, (primary ? j.side : j.main.width) * 0.5 + 1.34)
   return { signal: j.signal, primary, stop, offset: j.drift + (primary ? 0 : 11) }
 }
 function lightPhase(plan, t) {
-  const sec = (t + plan.offset) % 22
+  const sec = (t + plan.offset) % (plan.period || 22)
   return sec < 8.65 ? 2 : sec < 10.35 ? 1 : 0
 }
 
@@ -86,6 +116,7 @@ export function signals(scene) {
   mesh.castShadow = mesh.receiveShadow = true
   mesh.name = 'Synchronized junctions'
   scene.add(mesh)
+  const signs = northSigns(scene, mesh, junction)
   const obj = new T.Object3D(),
     last = { x: -1e5, z: -1e5 }
   const bulbs = [new T.Color(1, 0, 0), new T.Color(0, 1, 0), new T.Color(0, 0, 1)]
@@ -106,9 +137,13 @@ export function signals(scene) {
           const dx = road.dx * dir,
             dz = road.dz * dir,
             side = road.width * 0.5 + 0.61
-          const x = n.x - dx * plan.stop - dz * side,
-            z = n.z - dz * plan.stop + dx * side
-          list.push({ x, z, d, angle: Math.atan2(-dx, -dz), plan })
+          const local = detailedStreet(n.x, n.z)
+          const setback = local ? Math.max(plan.stop, cornerSetback(road, n, side * dir) + 1.2) : plan.stop
+          const x = n.x - dx * setback - dz * side,
+            z = n.z - dz * setback + dx * side
+          if (local && (setback >= road.len - 2 || roadDist(x, z) < 0.2)) continue
+          const street = local ? crossingName(n, road) : null
+          list.push({ x, z, d, angle: Math.atan2(-dx, -dz), plan, street })
         }
       }
       list.sort((a, b) => a.d - b.d)
@@ -123,6 +158,7 @@ export function signals(scene) {
       }
       mesh.count = list.length
       mesh.instanceMatrix.needsUpdate = true
+      signs(list)
     }
     for (let i = 0; i < list.length; i++) mesh.setColorAt(i, bulbs[lightPhase(list[i].plan, t)])
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
@@ -131,11 +167,18 @@ export function signals(scene) {
 
 function lane(c, r) {
   if (c.bike) return r.width * 0.5 - (r.width >= 10.3 ? 2.96 : 1.13)
-  if (c.type) return c.side * (r.width * 0.5 + c.sidewalk)
+  if (c.type) {
+    // Grant's narrow sidewalks carry the same crowd as wider boulevards.
+    // Walk near the curb and leave the indoor edge to market displays.
+    if (r.name === 'Ross Aly') return c.side * 0.74
+    const trim = grantCorridor(r)
+    const inset = trim ? 0.31 * c.sidewalk : r.promenade ? 0.45 * c.sidewalk : c.sidewalk
+    return c.side * (r.width * 0.5 + inset)
+  }
   if (c.model === 'streetcar') return 1.72
   if (c.mode === 'park') return c.side * (r.width * 0.5 - 1.29)
   if (r.oneway) return r.width >= 9 ? 1.33 * c.side : 0
-  if (r.rail && r.width >= 14.8) return 4.84
+  if (r.width >= 14.8 && (r.rail || (r.name === 'Columbus Ave' && inNorthBeach(r.p.x, r.p.z)))) return 4.84
   if (r.bridge) return ((1 + (c.id % 3) * 2) * r.width) / 12
   if (isFreeway(r)) return r.width >= 17 ? (c.side < 0 ? 2.03 : 5.67) : 2.42
   return clamp(r.width * 0.174, 1.48, 2.68)
@@ -258,7 +301,12 @@ function place(c, dt) {
   if (travel < edge.line || !edge.curve) {
     c.x = edge.x + edge.dx * travel
     c.z = edge.z + edge.dz * travel
-    if (edge.merge) {
+    if (edge.r.walkPaths && c.type && !c.bike) {
+      const shift = pathOffset(edge, travel)
+      c.x -= edge.dz * shift
+      c.z += edge.dx * shift
+      angle -= Math.atan(pathOffset(edge, travel + 0.5) - pathOffset(edge, travel - 0.5))
+    } else if (edge.merge) {
       const shift = laneShift(edge, travel)
       c.x -= edge.dz * shift
       c.z += edge.dx * shift
@@ -345,6 +393,7 @@ export function planSpeed(c, time) {
     c.station = c.model === 'streetcar' ? 155 + random() * 110 : 270 + random() * 154
   }
   let max = c.type || c.transit ? c.speed : (speedLimits[r.kind] || 10.3) * c.speed
+  if (c.busy && c.lowrider && !c.trip) max = Math.min(max, 5.4 * c.speed)
   if (!c.type && Math.abs(e.turn) > 0.56) {
     const target = Math.abs(e.turn) > 2.5 ? 2.58 : 6.13
     max = Math.min(max, Math.sqrt(target * target + 6.5 * Math.max(0, e.line - c.travel)))
@@ -370,7 +419,7 @@ export function planSpeed(c, time) {
 
 // Clip the actual survey streets to the streaming disc. Uniform sampling on a
 // segment ID would otherwise put most actors on the shortest curve fragments.
-export function spawnAreas(p) {
+export function spawnAreas(p, evening = 0) {
   const areas = { moving: [], park: [], ped: [], bus: [], rail: [], bike: [] }
   const lengths = { moving: 0, park: 0, ped: 0, bus: 0, rail: 0, bike: 0 }
   const around = roadsNear(p.x, p.z, 335)
@@ -389,11 +438,24 @@ export function spawnAreas(p) {
       lengths[name] += (b - a) * weight
       areas[name].push({ r, a, b, total: lengths[name] })
     }
+    // Superimpose a shorter sampling disc on the normal through routes. A
+    // player coming down Broadway still sees cars arriving from side streets.
+    if (evening && r.kind !== 'service' && !isFreeway(r) && r.len > 26 && r.width >= 7.5) {
+      const strip = r.name === 'Columbus Ave' || r.name === 'Broadway'
+      const weight = evening * (strip ? 22 : 6)
+      stretch('moving', 146, 16, weight * 0.68)
+      if (r.width >= 10.3 && (!r.rail || r.width >= 16.5)) stretch('park', 146, 15, weight * 0.66)
+      stretch('ped', 78, 10, weight * 0.59)
+    }
     if (r.kind !== 'service' && r.width >= 6.7)
       stretch('moving', 318, Math.min(13, r.len * 0.32), isFreeway(r) ? 2.82 : r.width > 14 ? 1.33 : 1)
     if (isFreeway(r)) continue
     if (r.width >= 10.3 && r.kind !== 'service' && !r.rail) stretch('park', 298, 15)
-    if (r.width > 7.5) stretch('ped', 143, Math.min(13, r.len * 0.31), r.width > 14 ? 1.6 : 1)
+    if (r.rail && r.name === 'Columbus Ave' && r.width >= 16.5 && inNorthBeach(r.p.x, r.p.z))
+      stretch('park', 298, 24, 1.12)
+    const grant = grantCorridor(r)
+    if (avenueWidth(r) > 7.5 || r.name === 'Waverly Pl')
+      stretch('ped', 143, Math.min(13, r.len * 0.31), grant ? 3.25 : r.width > 14 ? 1.6 : 1)
     if (r.width >= 12.5) stretch('bike', 143, 10)
     if (r.width >= 10 && !r.rail && ['primary', 'secondary', 'tertiary'].includes(r.kind))
       stretch('bus', 312, 18, /Geary/.test(r.name) ? 9 : 1)

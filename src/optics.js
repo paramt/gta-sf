@@ -1,8 +1,10 @@
-// Screen-space lighting. The atmospheric pass hands off a display-referred
-// color buffer plus the original, perspective-correct scene depth.
+// Screen-space lighting. Retain scene-linear light and the original depth
+// through reflections, glare and atmospheric scattering when supported.
 import * as T from 'three'
-import { sunDirection, sunVisibility } from './atmosphere.js'
+import { sunDirection, sunVisibility, linearPass } from './atmosphere.js'
 import { cityProbe } from './radiance.js'
+import { textures } from './textures.js'
+import { wetMirror } from './wetMirror.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
 const vertex = /* glsl */ `
@@ -18,6 +20,7 @@ const header = /* glsl */ `
   uniform float windscreen,visibleSun;
   uniform mat3 cameraBasis;
   uniform samplerCube cityProbe;
+  uniform bool hdr;
   float noise(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
   float depth(vec2 p){return clipNear/max(1e-7,1.-texture2D(zMap,p).r*rollOff);}
   vec2 snapUV(vec2 p){return (floor(p/texel)+.5)*texel;}
@@ -58,7 +61,10 @@ const gather = /* glsl */ `
       float a=float(i)*2.4;
       vec3 c=texture2D(pixels,uvp+texel*vec2(cos(a),sin(a))*(1.+float(i)*.97)).rgb;
       float lit=dot(c,vec3(.31,.53,.16));
-      light+=c*smoothstep(.63-moon*.28,1.,lit);
+      if(hdr){
+        float peak=max(c.r,max(c.g,c.b));
+        light+=min(c,vec3(7.))*smoothstep(.49-.21*moon,1.45-.52*moon,peak);
+      }else light+=c*smoothstep(.63-moon*.28,1.,lit);
     }
     light*=.125;
     // Depth-weighted scattering from gaps between trees and buildings.
@@ -80,6 +86,7 @@ const gather = /* glsl */ `
           vis+=farSky*edge*(.37+t*t);
         }
         float flare=vis*strength*(.081+.10*dusk+.132*mist);
+        if(hdr)flare*=1.49;
         light+=mix(vec3(1.,.92,.79),vec3(1.,.628,.279),dusk)*flare;
       }
     }
@@ -88,6 +95,35 @@ const gather = /* glsl */ `
 `
 const finish = /* glsl */ `
   uniform sampler2D layers;
+  uniform sampler2D pavement, asphaltNormal;
+  uniform mat4 mirrorProject;
+  uniform vec4 mirrorPlane;
+  uniform float mirrorWeight;
+  uniform vec3 eye;
+  vec3 printFilm(vec3 rgb, vec3 glow, float r){
+    // Wide veiling glare, a fine halation ring and a soft toe. A common
+    // highlight scale retains the colour of neon tubes as they approach white.
+    float hour=dusk-moon;
+    vec3 x=max(vec3(0.),rgb+glow*(.089+.11*hour+.17*moon));
+    x*=vec3(1.016,1.,.967)+vec3(.054,-.009,-.028)*hour+vec3(-.026,.001,.072)*moon;
+    x*=1.045+.13*hour+.047*moon;
+    float lum=luma(x);
+    x=mix(vec3(lum),x,1.043-.062*moon);
+    vec3 toe=vec3(.0024,.0054,.0091)*(1.-smoothstep(.019,.23,lum));
+    x=max(x,vec3(0.));
+    x*=.75+.32*smoothstep(.0,.19,lum);
+    x+=toe;
+    float peak=max(max(x.r,x.g),x.b);
+    float knee=max(0.,peak-.49);
+    float compressed=min(peak,.49)+.534*knee/(.534+knee);
+    vec3 roll=x*compressed/max(peak,.001);
+    vec3 channel=max(x-.49,vec3(0.));
+    vec3 soft=min(x,vec3(.49))+.534*channel/(.534+channel);
+    vec3 paper=mix(roll,soft,.68+.29*smoothstep(1.2,4.6,peak));
+    paper*=1.037-.22*r*r;
+    vec3 c=sRGBTransferOETF(vec4(paper,1.)).rgb;
+    return c+.006*(noise(gl_FragCoord.xy)-.5);
+  }
   // Trace a reflected view ray, then converge on its first depth crossing.
   vec3 puddle(vec3 v, vec3 n, vec2 center, vec3 env){
     vec3 ray=reflect(normalize(v),n);
@@ -159,7 +195,7 @@ const finish = /* glsl */ `
     vec2 p=uvp;
     vec3 v=pos(p);
     float z=-v.z;
-    float fog=mist*.014+rain*.006;
+    float fog=mist*.014+rain*(hdr?.0038:.006);
     vec4 passColor=texture2D(pixels,p);
     vec3 c=passColor.rgb;
     vec2 center=p-vec2(.5,.535);
@@ -175,14 +211,23 @@ const finish = /* glsl */ `
     vec4 d=texture2D(layers,p+texel*vec2(-1.24,1.24));
     vec4 e=texture2D(layers,p-texel*vec2(1.24,1.24));
     vec4 local=(a+b+d+e)*.25;
-    c*=1.-local.a*.86;
-    vec3 bloom=local.rgb*.45;
-    for(int i=0;i<8;i++){
-      float alpha=2.4*float(i);
-      bloom+=texture2D(layers,p+texel*vec2(cos(alpha),sin(alpha))*(4.+float(i)*2.42)).rgb*.06875;
+    c*=1.-local.a*(hdr?1.48:.86);
+    vec3 bloom;
+    if(hdr){
+      // The bright-pass pyramid already contains low-pass filtered light at
+      // each of these radii. Reuse it instead of sampling another spiral.
+      bloom=local.rgb*.29+.31*textureLod(layers,p,2.41).rgb+
+            .35*textureLod(layers,p,3.65).rgb+.27*textureLod(layers,p,5.1).rgb;
+    }else{
+      bloom=local.rgb*.45;
+      for(int i=0;i<8;i++){
+        float alpha=2.4*float(i);
+        bloom+=texture2D(layers,p+texel*vec2(cos(alpha),sin(alpha))*(4.+float(i)*2.42)).rgb*.06875;
+      }
     }
     vec3 sky=mix(vec3(.71,.78,.85),vec3(.839,.642,.589),dusk);
     sky=mix(sky,vec3(.152,.174,.258),moon);
+    if(hdr)sky=sRGBTransferEOTF(vec4(sky,1.)).rgb;
     if(fog>.0001){
       float y=dot(normalize(v),up);
       float distanceFade=exp(-z*fog);
@@ -190,27 +235,50 @@ const finish = /* glsl */ `
         vec3 n=face(p,v);
         float wet=dot(up,n);
         if(wet>.844){
-          float grain=noise(floor(p/texel)*.7);
           float pool=1.-passColor.a;
-          vec3 rayN=normalize(n+vec3(.055,.074,.065)*(grain-.5)*(.98-pool));
-          vec3 ray=cameraBasis*reflect(normalize(v),rayN);
-          vec3 fallback=textureLod(cityProbe,ray,1.6).rgb;
-          vec3 reflection=puddle(v,rayN,p,fallback);
-          float fresnel=.33+.67*pow(1.-max(0.,dot(n,normalize(-v))),4.);
+          vec2 world=(cameraBasis*v+eye).xz;
+          float mip=clamp(log2(z*.118),.1,3.7);
+          vec2 slope=textureLod(asphaltNormal,world*.17,mip).rg-.5;
+          slope+=.52*(textureLod(asphaltNormal,world*.051+clock*.002,mip).rg-.5);
+          float rough=1.-pool;
+          vec2 wave=slope*vec2(.049,.21)*(.31+rough);
+          vec3 reflection=vec3(0.);
+          float weight=0.;
+          if(mirrorWeight>.001){
+            vec4 hit=mirrorProject*vec4(v,1.);
+            vec2 uv=.5+.5*hit.xy/max(hit.w,.01);
+            float gap=abs(dot(mirrorPlane,vec4(v,1.)));
+            float edge=.5-max(abs(uv.x-.5),abs(uv.y-.5));
+            weight=mirrorWeight*smoothstep(.007,.072,edge)*(1.-smoothstep(.24,1.28,gap));
+            weight*=1.-smoothstep(43.,73.,z);
+            reflection=textureLod(pavement,uv+wave,.42+2.92*rough*rough+.27*mip).rgb;
+          }
+          if(weight<.999){
+            vec3 rayN=normalize(n+vec3(wave*.65,0.));
+            vec3 ray=cameraBasis*reflect(normalize(v),rayN);
+            vec3 fallback=textureLod(cityProbe,ray,1.6).rgb;
+            if(hdr)fallback=sRGBTransferEOTF(vec4(fallback,1.)).rgb;
+            reflection=mix(puddle(v,rayN,p,fallback),reflection,weight);
+          }
+          float fresnel=.37+.63*pow(1.-max(0.,dot(n,normalize(-v))),4.);
           float strength=rain*clamp(7.*(wet-.844),0.,1.)*(1.-smoothstep(72.,104.,z));
-          c=mix(c,mix(c*.795,reflection,fresnel*(pool+.078)),strength);
+          c=mix(c,mix(c*.8,reflection,fresnel*(pool*.84+.14)),strength);
         }
       }
       float density=mix(.91,.58,smoothstep(.06,.55,y));
       c=mix(c,sky,(1.-distanceFade)*density);
-      c=mix(c,vec3(luma(c)),rain*.22+mist*.11);
+      c=mix(c,vec3(luma(c)),rain*(hdr?.072:.22)+mist*.11);
       c*=1.-rain*.085;
       vec2 streak=p;
       streak.x+=.043*p.y+speed*center.x*center.y*.63;
-      c+=rain*vec3(.55,.62,.75)*(.15*drops(streak,1.)+.18*drops(streak,.57));
+      c+=rain*vec3(.55,.62,.75)*(.15*drops(streak,1.)+.18*drops(streak,.57))*(hdr?.32:1.);
+    }
+    if(windscreen>.5&&rain>.025)c=mix(c,windshield(c,p),rain);
+    if(hdr){
+      gl_FragColor=vec4(printFilm(c,bloom,r),1.);
+      return;
     }
     c+=bloom*(.117+.128*dusk+.28*moon)*(1.-c*.57);
-    if(windscreen>.5&&rain>.025)c=mix(c,windshield(c,p),rain);
     vec3 cool=vec3(.006,.028,.046);
     vec3 warm=vec3(1.04,1.008,.961);
     c=mix(c,c*warm+cool*(1.-smoothstep(.1,.62,luma(c))),.44*(1.-moon));
@@ -265,12 +333,29 @@ const lens = /* glsl */ `
 `
 
 export function optics(renderer) {
+  const gl = renderer.getContext()
+  const hdr =
+    renderer.extensions.has('EXT_color_buffer_float') &&
+    Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) ?? []).some(
+      (n) => n >= 2,
+    )
+  const type = hdr ? T.HalfFloatType : T.UnsignedByteType
   const depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
-  const rt = new T.WebGLRenderTarget(1, 1, { depthTexture, samples: 2 })
-  const half = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
+  const rt = new T.WebGLRenderTarget(1, 1, { type, depthTexture, samples: 2 })
+  const half = new T.WebGLRenderTarget(1, 1, {
+    type,
+    depthBuffer: false,
+    generateMipmaps: hdr,
+    minFilter: hdr ? T.LinearMipmapLinearFilter : T.LinearFilter,
+  })
   const film = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
   const size = new T.Vector2()
+  const mirror = wetMirror(renderer, type)
   const uniforms = {
+    ...mirror.uniforms,
+    asphaltNormal: { value: textures['asphalt-n'] },
+    eye: { value: new T.Vector3() },
+    hdr: { value: hdr },
     pixels: { value: rt.texture },
     film: { value: film.texture },
     aperture: { value: 0 },
@@ -320,8 +405,15 @@ export function optics(renderer) {
     u.dusk.value = T.MathUtils.damp(u.dusk.value, g.profile.night ? 1 : 0, 3.7, dt)
     const f = Math.tan((camera.fov * Math.PI) / 360)
     u.view.value.set(camera.aspect * f, f)
-    renderer.setRenderTarget(rt)
-    renderer.render(scene, camera)
+    u.eye.value.copy(camera.position)
+    linearPass.value = hdr
+    try {
+      mirror.draw(scene, camera, size, u.rain.value)
+      renderer.setRenderTarget(rt)
+      renderer.render(scene, camera)
+    } finally {
+      linearPass.value = false
+    }
     u.up.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse)
     u.sunView.value.copy(sunDirection).transformDirection(camera.matrixWorldInverse)
     u.cameraBasis.value.setFromMatrix4(camera.matrixWorld)

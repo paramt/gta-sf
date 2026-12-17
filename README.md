@@ -4,6 +4,26 @@ Open **Bayline-Streets.html** in a desktop browser with WebGL 2 and hardware acc
 
 ![Russian Hill looking north along Hyde Street](docs/russian-hill.jpg)
 
+## Chinatown
+
+Open **Bayline-Chinatown.html** for the Grant Avenue start. A fresh profile opens on a rainy night. Press **P → Explore Chinatown** to visit twelve viewpoints. Use the arrows or **[** and **]** to move between them, then choose **Walk here** to step onto the street in first person.
+
+For a drive through the arch, open **M**, search **Dragon Gate** and choose **Travel**. Drive north past the cable tracks at California Street and the rows of lanterns on the way to Broadway. In the regular game use **M → Travel → Chinatown**. In development, append `#chinatown` to the Vite URL.
+
+Run `npm run chinatown` to build the offline edition. [Compare twelve views](docs/chinatown/index.html) in a local browser or see the [tour, modeling and capture notes](docs/chinatown/README.md).
+
+![The gate and the lanterns along Grant Avenue in the rain](docs/chinatown/after/dragon.jpg)
+
+## North Beach
+
+[Compare the new storefronts and browse the photo references](docs/north-beach/storefronts.html). Search by name with **M**, then choose **3D** to see a business at street level.
+
+Open **Bayline-North-Beach.html** on Columbus Avenue. A fresh profile starts on a clear night across from a sidewalk band. Click or press **Shift** to hear the jazz bands and passing cars playing bass-boosted rap. The track credits are under **Esc → Controls → North Beach music**. Saved profiles keep their settings. Use **Esc** to pick **Sunset** or **Night**, **B** to cycle the weather and **V** to mute. The regular game also has **M → Travel → North Beach**. In development, append `#north-beach` to the Vite URL.
+
+Press **P → Explore North Beach** to visit seven stops. Use **[** and **]** to find the line at Broadway Marquee or the trio at The Saloon, then choose **Walk here** to resume play and hear the set. Run `npm run north-beach` to package the offline edition with bands, car stereos and street sounds. It omits the Bay FM broadcast. [Explore the nightlife and production notes](docs/north-beach/README.md) or [compare six street views](docs/north-beach/index.html) in a local browser.
+
+![The storefronts and sidewalk stage along Columbus at night](docs/north-beach/fronts/garlic.jpg)
+
 ## A first drive
 
 You start above the bay on Hyde Street. Press **E** to take the Golden Gate Run, or head downhill on your own. The car drives on the right. Slow down for the turn onto Bay Street. Use **R** to recover after a bad landing.
@@ -152,6 +172,8 @@ Use a current Node.js release, npm, and a WebGL 2 browser. Models and compiled c
 | --- | --- |
 | `npm run dev` | Local development server |
 | `npm run build` | Static site in dist |
+| `npm run north-beach` | Standalone North Beach edition in Bayline-North-Beach.html |
+| `npm run chinatown` | Standalone Chinatown edition in Bayline-Chinatown.html |
 | `npm run offline` | Rebuild and package the standalone HTML |
 | `npm run streets` | Create Bayline-Streets.html with all map data and no radio recording |
 | `npm run test:houses` | Check address lookup, street view, editing, photo fitting, persistence and walking in Chrome |

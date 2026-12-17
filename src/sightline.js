@@ -5,8 +5,13 @@ import { curbCuts, inDriveway } from './curbCuts.js'
 import { homeFor, streetPose, apartmentFace } from './homes.js'
 import { addressFor } from './addresses.js'
 import { contactVector, gx, gz } from './districts.js'
+import { ctWalk } from './ctWalk.js'
+import { northWalk, shopViews } from './northWalk.js'
 
 const overlooks = {
+  'Washington Square': [2710, 72, -3885, 2615, 36, -4025, 42],
+  'Saints Peter and Paul Church': [2637, 27, -3979, 2628, 49, -4039, 56],
+  'Sentinel Building': [3066, 20, -3527, 3076, 24.3, -3508, 80],
   'Painted Ladies': [575, 80, -1230, 633, 70, -1247, 32],
   'Transamerica Pyramid': [2750, 262, -3750, 3370, 133, -3040, 37],
   'Salesforce Tower': [4640, 305, -2377, 3730, 135, -2710, 35],
@@ -30,7 +35,8 @@ function occlusion(h) {
       if (v > 0 && Math.abs(u) < 12) trunks.push([u, v])
     }
   }
-  const entrance = (h.garage === 'left' || (h.garage === 'none' && h.entry === 'right') ? 1 : -1) * h.w * 0.27
+  const entrance =
+    (h.garage === 'left' || (h.garage === 'none' && h.entry === 'right') ? 1 : -1) * (h.w ?? h.width) * 0.27
   const score = (pose) => {
     const x = pose.x - h.x,
       z = pose.z - h.z
@@ -130,10 +136,57 @@ export function sightline(lots, target, name, aspect) {
       fov: clamp(fov * Math.max(1, 1.37 / aspect), 24, 82),
     }
   }
-  const pose = overlooks[name]
+  const pose = ctWalk.get(name)?.pose || northWalk.get(name)?.pose || overlooks[name]
   if (pose) return view(...pose)
   const { x, z } = target
   const y = ground(x, z)
+  if (target.frontage) {
+    const site = target.frontage
+    const directed = shopViews.get(site.slot)
+    if (directed) return view(...directed)
+    const { nx, nz, width, blade } = site
+    const tall = blade && site.shape !== 'panel' && site.shape !== 'square'
+    const distance = clamp(Math.max(tall ? 11.8 : 8.35, width * 0.78), 7.1, 16)
+    const blocked = occlusion(site)
+    let best = Infinity,
+      answer
+    // A diagonal view shows both the sign face and the shop windows. Check
+    // the sight line against trees and lots across narrow streets.
+    for (const scale of [1, 0.83, 0.66, 0.48, 0.35]) {
+      for (const angle of [-0.75, 0.75, -0.37, 0.37, 0]) {
+        const along = distance * scale * angle,
+          across = distance * scale
+        const a = x + nx * across + nz * along,
+          d = z + nz * across - nx * along
+        const level = Math.max(y + 2.07, ground(a, d) + 2.04)
+        let cost =
+          (1 - scale) * 8 + blocked({ x: a, z: d }) + Math.abs(Math.abs(angle) - (blade ? 0.75 : 0.37)) * 2
+        if (cost >= best) continue
+        for (let step = 1; step >= 0.12; step -= 0.11) {
+          const tx = x + (a - x) * step,
+            tz = z + (d - z) * step
+          if (lots.blocks(tx, tz)?.some((o) => o.n && o !== site.b && contactVector(o, tx, tz, 0.34))) {
+            cost += 1000
+            break
+          }
+        }
+        if (cost < best) {
+          best = cost
+          const center = tall ? 4.25 : blade ? 3.12 : 2.14
+          answer = view(
+            a,
+            level,
+            d,
+            x + nx * 0.23,
+            y + center,
+            z + nz * 0.23,
+            clamp((tall ? 49 : 44) / scale, 42, 76),
+          )
+        }
+      }
+    }
+    return answer
+  }
   if (!target.n) return view(x - 78, y + 104, z + 86, x, y + 2, z, 48)
   const b = target
   const home = homeFor(b) || apartmentFace(b, name)

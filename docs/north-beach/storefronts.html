@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>North Beach storefronts · Bayline</title>
+    <style>
+      :root {
+        --paper: #f4f0e6;
+        --black: #20211e;
+        --red: #b43622;
+        --green: #244c46;
+        --tan: #d3cbb9;
+        --split: 21%;
+        color: var(--black);
+        background: var(--paper);
+        font:
+          16px/1.46 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 4px;
+      }
+      header,
+      main,
+      footer {
+        width: min(1390px, 92vw);
+        margin: auto;
+      }
+      header,
+      .spread,
+      .filters,
+      .step,
+      .stats,
+      .buttons {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      header {
+        padding: 24px 0 14px;
+        border-bottom: 1px solid var(--black);
+      }
+      .brand {
+        font:
+          bold italic 23px Georgia,
+          serif;
+        color: var(--red);
+        letter-spacing: -1px;
+      }
+      small,
+      .label,
+      summary,
+      .stats,
+      .tag {
+        font:
+          650 11px/1.4 ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 1.55px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font:
+          normal clamp(39px, 5.3vw, 80px)/1.04 Georgia,
+          serif;
+        letter-spacing: -0.049em;
+      }
+      h2 {
+        font-size: clamp(32px, 3.4vw, 48px);
+      }
+      h3 {
+        font:
+          normal clamp(27px, 3vw, 43px)/1.06 Georgia,
+          serif;
+        letter-spacing: -0.035em;
+      }
+      header a {
+        text-decoration: none;
+        font-weight: 640;
+        font-size: 14px;
+      }
+      .lead {
+        align-items: flex-end;
+        margin: 27px 0 22px;
+      }
+      .lead p {
+        max-width: 345px;
+        line-height: 1.45;
+        font-size: 15px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(238px, 25vw, 345px);
+        gap: 25px;
+      }
+      .shots {
+        min-width: 0;
+      }
+      .stage {
+        position: relative;
+        aspect-ratio: 16/9;
+        background: #21242c;
+        overflow: hidden;
+        --split: 21%;
+        isolation: isolate;
+        user-select: none;
+      }
+      .stage img,
+      .stage input,
+      .stage .overlay {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+      }
+      .stage .overlay {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      .stage input {
+        z-index: 4;
+        opacity: 0;
+        pointer-events: auto;
+        margin: 0;
+        cursor: ew-resize;
+      }
+      .stage:focus-within {
+        outline: 3px solid #df6b35;
+        outline-offset: 3px;
+      }
+      .handle {
+        pointer-events: none;
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-left: 2px solid white;
+        left: var(--split);
+        filter: drop-shadow(0 2px 6px #0008);
+        display: flex;
+        align-items: center;
+      }
+      .handle > span {
+        margin-left: -21px;
+        background: #fff;
+        border-radius: 99px;
+        display: grid;
+        place-items: center;
+        font: bold 20px system-ui;
+        color: var(--black);
+        width: 40px;
+        height: 40px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--red);
+      }
+      button {
+        background: transparent;
+        border: 1px solid var(--tan);
+        padding: 8px 14px;
+        cursor: pointer;
+      }
+      button:hover,
+      .active {
+        background: var(--green);
+        color: white;
+        border-color: var(--green);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--red);
+        outline-offset: 3px;
+      }
+      .tag {
+        position: absolute;
+        z-index: 5;
+        top: 14px;
+        padding: 8px 12px;
+        color: white;
+        background: #17140fc9;
+        border: 0;
+        backdrop-filter: blur(4px);
+        letter-spacing: 1px;
+      }
+      #earlier {
+        left: 14px;
+      }
+      #current {
+        right: 14px;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        border-top: 3px solid var(--red);
+        padding: 17px 0 0;
+        gap: 13px;
+        min-width: 0;
+      }
+      .accent {
+        color: var(--red);
+      }
+      aside .address {
+        font-size: 15px;
+        font-weight: 570;
+        margin-top: 6px;
+      }
+      aside p {
+        font:
+          17px/1.43 Georgia,
+          serif;
+      }
+      .map {
+        width: 100%;
+        min-height: 94px;
+        max-height: 181px;
+        flex: 1;
+        background: #e9e2d4;
+        display: block;
+      }
+      aside a {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .buttons {
+        gap: 0;
+      }
+      .buttons button {
+        font-size: 23px;
+        padding: 4px 18px;
+        flex: 1;
+      }
+      .step {
+        padding-top: 11px;
+      }
+      .film {
+        display: flex;
+        gap: 7px;
+        margin-top: 9px;
+        overflow: auto;
+        scrollbar-width: thin;
+        padding: 4px 0 8px;
+      }
+      .film button {
+        flex: 0 0 clamp(70px, 7.1vw, 111px);
+        max-width: 111px;
+        padding: 0;
+        border: 0;
+        line-height: 0;
+        position: relative;
+      }
+      .film button:hover:after,
+      .film .active:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 3px solid #ffbd59;
+      }
+      .film img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1.7;
+        object-fit: cover;
+      }
+      .film button:not(.active) img {
+        opacity: 0.78;
+      }
+      #directory {
+        margin-top: 38px;
+        padding-top: 22px;
+        border-top: 1.5px solid var(--black);
+      }
+      #directory p {
+        max-width: 840px;
+        margin-top: 10px;
+      }
+      .stats {
+        font-size: 12px;
+      }
+      .filters {
+        margin: 21px 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) auto;
+        gap: 9px;
+      }
+      .filters input,
+      .filters select {
+        background: transparent;
+        border: 1px solid #aaa392;
+        padding: 12px 14px;
+        border-radius: 0;
+        min-width: 0;
+        width: 100%;
+      }
+      .filters button {
+        height: 100%;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: left;
+      }
+      td,
+      th {
+        padding: 14px 14px 14px 0;
+        border-bottom: 1px solid var(--tan);
+        vertical-align: top;
+      }
+      th {
+        font:
+          600 11px ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 1.35px;
+        color: var(--green);
+        border-bottom: 1px solid var(--black);
+      }
+      td {
+        font-size: 14px;
+      }
+      td:first-child {
+        width: 24%;
+      }
+      td:nth-child(2) {
+        width: 14%;
+        font-size: 13px;
+        color: var(--green);
+      }
+      td:nth-child(4) {
+        width: 16%;
+        padding-right: 0;
+      }
+      td span {
+        display: block;
+        font-size: 12px;
+        margin-top: 4px;
+        color: #616154;
+      }
+      td a {
+        display: block;
+        margin: 0 0 6px;
+      }
+      td strong {
+        font-size: 16px;
+        font-weight: 630;
+      }
+      td button {
+        padding: 3px 7px;
+        font-size: 12px;
+        margin-top: 7px;
+      }
+      footer {
+        padding: 23px 0 54px;
+        color: #5a584f;
+        font-size: 14px;
+      }
+      #count {
+        display: block;
+        padding: 4px 0 10px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        aside {
+          display: grid;
+          grid-template-columns: 1fr minmax(145px, 30%);
+          gap: 11px 20px;
+        }
+        aside .map {
+          grid-column: 2;
+          grid-row: 1/5;
+          height: 100%;
+        }
+        aside .step {
+          grid-column: 1/-1;
+        }
+        aside p {
+          font-size: 16px;
+        }
+        .lead {
+          display: block;
+          margin-top: 21px;
+        }
+        .lead p {
+          max-width: unset;
+          margin-top: 11px;
+        }
+        .lead br {
+          display: none;
+        }
+        .film {
+          margin-top: 4px;
+        }
+        #directory {
+          margin-top: 22px;
+        }
+        .stats {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 620px) {
+        header {
+          padding: 13px 0 9px;
+        }
+        header small {
+          display: none;
+        }
+        h1 {
+          font-size: 10.5vw;
+        }
+        .tag {
+          top: 8px;
+          font-size: 9px;
+          padding: 7px;
+        }
+        #earlier {
+          left: 8px;
+        }
+        #current {
+          right: 8px;
+        }
+        .handle > span {
+          width: 31px;
+          height: 31px;
+          margin-left: -16px;
+          font-size: 16px;
+        }
+        aside {
+          grid-template-columns: 1fr 115px;
+          gap: 10px;
+        }
+        aside p {
+          grid-column: 1/-1;
+        }
+        aside .map {
+          grid-row: 1/3;
+          height: 99px;
+        }
+        .step {
+          padding: 0;
+        }
+        #directory .spread {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .stats {
+          flex-wrap: wrap;
+          gap: 7px;
+        }
+        .filters {
+          grid-template-columns: 1fr auto;
+        }
+        .filters input {
+          grid-column: 1/-1;
+        }
+        table,
+        tbody,
+        tr,
+        td {
+          display: block;
+          width: 100% !important;
+        }
+        thead {
+          display: none;
+        }
+        tr {
+          padding: 15px 0;
+          border-bottom: 1px solid var(--tan);
+        }
+        td {
+          border: 0;
+          padding: 3px 0 4px;
+        }
+        td a {
+          display: inline-block;
+          margin: 0 14px 0 0;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <header>
+      <div class="brand">Bayline &nbsp; <small>San Francisco &nbsp; / &nbsp; Street studies</small></div>
+      <a href="#directory">Find a storefront ↓</a>
+    </header>
+    <main>
+      <div class="spread lead">
+        <h1>North Beach</h1>
+        <p>Drag across the street to compare the two builds. Each pair uses the same in-game camera.</p>
+      </div>
+      <section aria-label="Storefront comparisons">
+        <div class="layout">
+          <div class="shots">
+            <div class="stage" id="stage">
+              <img id="after" alt="" />
+              <div class="overlay"><img id="before" alt="" /></div>
+              <div class="handle"><span>↔</span></div>
+              <input
+                id="split"
+                type="range"
+                min="0"
+                max="100"
+                value="21"
+                aria-label="Percentage of the earlier build visible"
+              />
+              <button class="tag" id="earlier">Earlier</button
+              ><button class="tag" id="current">Current</button>
+            </div>
+          </div>
+          <aside>
+            <div class="label accent" id="status"></div>
+            <div>
+              <h3 id="title"></h3>
+              <div id="address" class="address"></div>
+            </div>
+            <p id="caption"></p>
+            <a id="reference" target="_blank" rel="noreferrer">Open reference ↗</a>
+            <svg
+              class="map"
+              id="map"
+              viewBox="2320 -4230 939 786"
+              role="img"
+              aria-label="Modeled buildings and selected storefront"
+            ></svg>
+            <div class="step">
+              <small id="sequence"></small>
+              <div class="buttons">
+                <button id="prev" aria-label="Previous storefront">←</button
+                ><button id="next" aria-label="Next storefront">→</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+        <nav class="film" aria-label="Locations" id="strip"></nav>
+      </section>
+      <section id="directory">
+        <div class="spread">
+          <h2>Building by building</h2>
+          <div class="stats" id="stats"></div>
+        </div>
+        <p>
+          One row per modeled frontage. Some businesses wrap a corner or share a building. Historic signs and
+          more recent tenants appear together. Each note identifies what was visible in the source and where
+          the model takes liberties.
+        </p>
+        <p>In the game, press <b>M</b> and search for a business, then choose <b>3D</b> for a street view.</p>
+        <div class="filters">
+          <input
+            id="q"
+            type="search"
+            placeholder="Name, street, business type or building ID"
+            aria-label="Search the directory"
+          />
+          <select id="filter" aria-label="Filter by reference type"></select
+          ><button id="reset">Clear</button>
+        </div>
+        <small id="count" aria-live="polite"></small>
+        <table>
+          <thead>
+            <tr>
+              <th>Storefront</th>
+              <th>Basis</th>
+              <th>Modeling notes</th>
+              <th>Sources</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+    </main>
+    <footer>
+      Footprints follow the game’s city survey. Illustrated scenes behind glass suggest interiors. The
+      reference links open external sites, which can change over time.
+      <a href="#top">Back to the comparisons ↑</a>
+    </footer>
+    <script src="fronts/registry.js"></script>
+    <script>
+      const byId = (id) => document.getElementById(id)
+      const shots = [
+        {
+          key: 'condor',
+          title: 'Condor Club',
+          address: '300 Columbus Ave',
+          slot: '3161/9/0',
+          note: 'At the point of Columbus, the striped awnings meet the red brick arcade. A double-sided neon sign faces traffic on Broadway.',
+        },
+        {
+          key: 'broadway',
+          title: 'Hungry i Club',
+          address: '546 Broadway',
+          slot: '12648/9/0',
+          note: 'Follow the blue marquee west to the liquor shop, the oval Roaring 20’s tubes and Big Al’s painted sign.',
+        },
+        {
+          key: 'eden',
+          title: 'Garden of Eden',
+          address: '529 Broadway',
+          slot: '44604/-171/0',
+          note: 'Look for the red apple, coils of green tubing and rows of bulbs above the recessed doors. Paname is next door.',
+        },
+        {
+          key: 'centerfolds',
+          title: 'Centerfolds',
+          address: '391 Broadway',
+          slot: '8142/-171/0',
+          note: 'The black sign band continues around the brick corner onto Montgomery. The line starts at the Broadway entrance.',
+        },
+        {
+          key: 'diamonds',
+          title: 'Hustler Club',
+          address: '1031 Kearny St',
+          slot: '3640/99/1',
+          note: 'A burgundy light box with gold edging marks the club. The neighboring Lusty Lady appears in its historic form.',
+        },
+        {
+          key: 'zorro',
+          title: 'Taqueria Zorro',
+          address: '308 Columbus Ave',
+          slot: 63,
+          note: 'Orange letters and a bright pink valance meet the checkerboard tile and red pizza blade next door.',
+        },
+        {
+          key: 'molinari',
+          title: 'Molinari',
+          address: '373 Columbus Ave',
+          slot: 23,
+          note: 'White script, a striped scalloped awning, a long deli case and strings of salame behind the glass.',
+        },
+        {
+          key: 'garlic',
+          title: 'The Stinking Rose',
+          address: '430 Columbus Ave',
+          slot: 54,
+          note: 'The garlic restaurant’s red awnings and violet lettering frame the sidewalk band on Columbus.',
+        },
+        {
+          key: 'stella',
+          title: 'Stella Pastry',
+          address: '446 Columbus Ave',
+          slot: 53,
+          note: 'A stepped blue light box rises over the pastry case. The small wine-red canopy next door belongs to Hotel Bohème.',
+        },
+        {
+          key: 'liguria',
+          title: 'Liguria Bakery',
+          address: '1700 Stockton St',
+          slot: 78,
+          note: 'The painted brick oven and arched lettering on Filbert sit beside the dark red tile of the corner bakery.',
+        },
+        {
+          key: 'trieste',
+          title: 'Caffè Trieste',
+          address: '601 Vallejo St',
+          slot: 153,
+          note: 'Look for the square enamel-green espresso sign, dark red woodwork and a handful of tables at Grant and Vallejo.',
+        },
+        {
+          key: 'saloon',
+          title: 'The Saloon',
+          address: '1232 Grant Ave',
+          slot: '100839/-81/0',
+          note: 'A gold-edged panel on the narrow Grant Avenue frontage marks the bar. The band has room to play on the side street.',
+        },
+        {
+          key: 'citylights',
+          title: 'City Lights',
+          address: '261 Columbus Ave',
+          slot: 34,
+          note: 'A cream band joins the storefronts along Columbus. The separate timber displays bring the books out to the sidewalk.',
+        },
+      ]
+      const labels = {
+        photo: 'Photo study',
+        historic: 'Historic',
+        return: 'Continuation',
+        inferred: 'Estimated',
+        nearby: 'Nearby fit',
+      }
+      const match = (str) =>
+        str
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f’'.]/g, '')
+          .replace(/\s*&\s*/g, ' and ')
+          .trim()
+      const ns = 'http://www.w3.org/2000/svg'
+      function svg(tag, props) {
+        const item = document.createElementNS(ns, tag)
+        for (const [k, v] of Object.entries(props)) item.setAttribute(k, v)
+        byId('map').append(item)
+        return item
+      }
+      for (const points of Object.values(outlines))
+        svg('polygon', { points: points.join(' '), fill: '#afb4a6' })
+      const selected = svg('polygon', { fill: '#b43622' })
+      const marker = svg('circle', {
+        r: 29,
+        fill: '#fdfaf1',
+        'fill-opacity': '.52',
+        stroke: '#b43622',
+        'stroke-width': 6,
+      })
+      const wall = svg('polyline', {
+        fill: 'none',
+        stroke: '#b43622',
+        'stroke-width': 12,
+        'stroke-linecap': 'round',
+      })
+      let index = 0
+      const preview = shots.map(({ title, key }, i) => {
+        const b = document.createElement('button')
+        b.title = title
+        b.setAttribute('aria-label', title)
+        const img = new Image()
+        img.alt = ''
+        img.src = 'fronts/' + key + '.jpg'
+        b.append(img)
+        b.onclick = () => show(i)
+        byId('strip').append(b)
+        return b
+      })
+      function show(i) {
+        index = (i + shots.length) % shots.length
+        const s = shots[index]
+        const loc = fronts.find((a) => a.slot === s.slot)
+        for (const key of ['title', 'address']) byId(key).textContent = s[key]
+        byId('status').textContent = labels[loc.fit] + '   /   ' + loc.display
+        byId('caption').textContent = s.note
+        byId('reference').href = loc.photo
+        byId('after').src = 'fronts/' + s.key + '.jpg'
+        byId('after').alt = s.title + ' after the storefront survey'
+        byId('before').src = 'fronts/' + s.key + '-earlier.jpg'
+        byId('before').alt = 'Earlier game view of ' + s.address
+        preview.forEach((b, j) => {
+          b.classList.toggle('active', index === j)
+          b.setAttribute('aria-pressed', String(index === j))
+        })
+        const strip = byId('strip')
+        const bounds = preview[index].getBoundingClientRect()
+        strip.scrollLeft +=
+          bounds.x - strip.getBoundingClientRect().x - strip.clientWidth / 2 + bounds.width / 2
+        byId('sequence').textContent = String(index + 1).padStart(2, '0') + ' / ' + shots.length
+        selected.setAttribute('points', outlines[loc.id].join(' '))
+        wall.setAttribute('points', loc.edge.join(' '))
+        for (const [j, k] of ['cx', 'cy'].entries())
+          marker.setAttribute(k, (loc.edge[0][j] + loc.edge[1][j]) / 2)
+      }
+      function split(v) {
+        byId('split').value = v
+        byId('stage').style.setProperty('--split', v + '%')
+      }
+      byId('earlier').onclick = () => split(100)
+      byId('current').onclick = () => split(0)
+      byId('split').oninput = (e) => split(e.target.value)
+      byId('prev').onclick = () => show(index - 1)
+      byId('next').onclick = () => show(index + 1)
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'SELECT'].includes(e.target.tagName)) return
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          show(index + (e.key === 'ArrowLeft' ? -1 : 1))
+        }
+      })
+      show(0)
+      const n = fronts.length
+      const photos = fronts.filter((r) => r.photo).length
+      byId('stats').textContent =
+        Object.keys(outlines).length + ' buildings · ' + n + ' frontages · ' + photos + ' with photo links'
+      const filter = byId('filter')
+      for (const [key, title] of Object.entries({
+        all: 'All references',
+        ...labels,
+        missing: 'No photo link',
+      })) {
+        const count =
+          key === 'all' ? n : key === 'missing' ? n - photos : fronts.filter((r) => r.fit === key).length
+        filter.add(new Option(title + ' (' + count + ')', key))
+      }
+      function add(parent, tag, text) {
+        const item = document.createElement(tag)
+        if (text) item.textContent = text
+        parent.append(item)
+        return item
+      }
+      function source(td, url, title) {
+        if (!url) return
+        const a = add(td, 'a', title + ' ↗')
+        a.href = url
+        a.target = '_blank'
+        a.rel = 'noreferrer'
+      }
+      const all = fronts.map((r) => {
+        const tr = add(byId('rows'), 'tr')
+        const name = add(tr, 'td')
+        add(name, 'strong', r.name)
+        add(name, 'span', r.address)
+        add(name, 'span', 'Building ' + r.id)
+        const shot = shots.findIndex((t) => t.slot === r.slot || match(t.title) === match(r.name))
+        if (shot !== -1)
+          add(name, 'button', 'See comparison ↑').onclick = () => {
+            show(shot)
+            split(21)
+            window.scrollTo(0, 0)
+          }
+        add(tr, 'td', labels[r.fit])
+        add(tr, 'td', r.note)
+        const td = add(tr, 'td')
+        if (!r.photo) add(td, 'span', 'No verified photo')
+        source(td, r.photo, 'Reference')
+        source(td, r.link, 'Supporting source')
+        return {
+          el: tr,
+          text: match([r.name, r.address, r.display, r.id].join(' ')),
+          fit: r.fit,
+          photo: r.photo,
+        }
+      })
+      function search() {
+        const q = match(byId('q').value),
+          fit = filter.value
+        let count = 0
+        for (const r of all) {
+          r.el.hidden = !(
+            r.text.includes(q) &&
+            (fit === 'all' || fit === r.fit || (fit === 'missing' && !r.photo))
+          )
+          if (!r.el.hidden) count++
+        }
+        byId('count').textContent = count + ' of ' + n + ' frontages'
+      }
+      byId('reset').onclick = () => {
+        byId('q').value = ''
+        filter.value = 'all'
+        search()
+      }
+      byId('q').oninput = filter.onchange = search
+      search()
+    </script>
+  </body>
+</html>

@@ -7,6 +7,9 @@ import { cityProbe, wetness } from './radiance.js'
 
 export const sunDirection = new T.Vector3()
 export const sunVisibility = { value: 1 }
+// The primary floating-point render target can retain scene radiance.
+// Rear-view mirrors and the streets' moving cube probe remain display encoded.
+export const linearPass = { value: false }
 
 // Follow the sun towards the surveyed skyline. This stops the Pacific from
 // reflecting the solar disc through the hills at the mouth of the Bay.
@@ -175,6 +178,7 @@ function swellMap() {
 }
 
 const common = /* glsl */ `
+  uniform bool bayLinear;
   uniform vec3 baySun;
   uniform float bayDusk, bayNight;
   uniform float bayVisibility;
@@ -262,6 +266,10 @@ const skyFragment = /* glsl */ `
       sky+=star*step(.985,intensity)*bayNight*smoothstep(.045,.44,dir.y)*(.23+.071*cos(cell.x+bayTime*1.26));
     }
     gl_FragColor=vec4(finishColor(sky),1.);
+    if(bayLinear){
+      gl_FragColor=sRGBTransferEOTF(gl_FragColor);
+      gl_FragColor.rgb+=sunlight*(disc*8.+halo*1.22)*(1.-.93*bayNight)*bayVisibility;
+    }
   }
 `
 
@@ -385,6 +393,7 @@ const seaFragment = /* glsl */ `
     float mist=1.-exp(-dist*.000197-dist*dist*.000000014);
     water=mix(water,airColor(facing)+shine*.061*pow(facing,8.),mist);
     gl_FragColor=vec4(finishColor(water),1.);
+    if(bayLinear)gl_FragColor=sRGBTransferEOTF(gl_FragColor);
   }
 `
 
@@ -738,7 +747,7 @@ const landmarkLight = /* glsl */ `
 `
 
 /**
- * Preserve the game's material effects and grade the final sRGB output.
+ * Preserve the game's material effects in the main view and probes.
  * The height term keeps distant hilltops and upper skyscrapers above the fog.
  * Only patch materials in this scene. Other renderers (e.g. garage) are local.
  */
@@ -772,9 +781,15 @@ function grade(uniforms, assets, lamps) {
       vec3 color = gl_FragColor.rgb;
       float luma = dot(color,vec3(.239,.661,.100));
       color = mix(vec3(luma),color,.978);
-      color += vec3(.003,.005,.009)*(1.-min(1.,luma));
-      color = mix(color, airColor(alignment),haze);
-      gl_FragColor.rgb = finishColor(color);
+      if(bayLinear){
+        // Diffuse sky light in the marine layer. Blend along the ray before
+        // exposure so that distant lights can still bloom through the haze.
+        vec3 air=sRGBTransferEOTF(vec4(airColor(alignment),1.)).rgb;
+        gl_FragColor.rgb=mix(color,air,haze*(.81-.32*bayDusk+.25*bayNight));
+      }else{
+        color += vec3(.003,.005,.009)*(1.-min(1.,luma));
+        gl_FragColor.rgb=finishColor(mix(color, airColor(alignment),haze));
+      }
     }
     #endif
   `
@@ -808,7 +823,7 @@ function grade(uniforms, assets, lamps) {
           .replace('#include <fog_fragment>', haze)
           .replace(
             '#include <colorspace_fragment>',
-            `{
+            `if(!bayLinear){
             vec3 peak=max(vec3(.0),gl_FragColor.rgb-.696);
             gl_FragColor.rgb=min(vec3(.696),gl_FragColor.rgb)+.337*peak/(.337+peak);
             gl_FragColor=sRGBTransferOETF(gl_FragColor);
@@ -922,6 +937,7 @@ export function environment(scene, renderer, assets) {
   const longShadows = districtLight(scene, renderer)
   const uniforms = {
     ...longShadows.uniforms,
+    bayLinear: linearPass,
     bayMap: { value: weatherMap() },
     bayDepth: { value: depthMap() },
     bayGolden: { value: new T.Matrix4().multiplyScalar(0) },

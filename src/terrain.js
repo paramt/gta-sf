@@ -1,5 +1,15 @@
 import * as T from 'three'
-import { ground, roadHeight, roads, footpaths, clamp, vegetation } from './city.js'
+import {
+  ground,
+  roadHeight,
+  roads,
+  footpaths,
+  clamp,
+  vegetation,
+  detailedStreet,
+  avenueWidth,
+  cornerSetback,
+} from './city.js'
 import { streetMaterials } from './surfaces.js'
 import { curbCuts, curbStations } from './curbCuts.js'
 
@@ -108,12 +118,16 @@ export function streetTiles(scene, assets) {
       const turf = green(u, v)
       const sand = clamp((6.4 - h) / 3.5, 0, 1) * (u < -5380 || v < -4300 ? 1 : 0)
       const wild = turf || v < -5560 || v > 6190 || u < -6610 || u > 5960
-      batch.position.push(u, h - (detail ? 0.23 : 0.48), v)
+      // The plaza is a dense one-metre surface on a pair of level courts.
+      // Lower the coarser underlying hillside away from its outer edges.
+      const plaza = Math.abs(u - 3053) < 28 && Math.abs(v + 3311) < 36
+      batch.position.push(u, h - (plaza ? 1.21 : detail ? 0.23 : 0.48), v)
       normal(batch.normal, u, v, ground, detail ? 4 : 16)
       batch.color.push(wild ? 1 : 0, sand, 0)
     }
     if (!above) return
     const mesh = batch.finish(terrain, 'Topography')
+    mesh.layers.set(2)
     scene.add(mesh)
     return mesh
   }
@@ -141,7 +155,8 @@ export function streetTiles(scene, assets) {
         continue
       }
       const winding = e.name === 'Lombard St' && width < 7
-      const n = Math.min(128, 2 ** Math.max(0, Math.ceil(Math.log2((b - a) / 3.6))))
+      const local = near && detailedStreet(p.x + (dx * len) / 2, p.z + (dz * len) / 2)
+      const n = Math.min(128, 2 ** Math.max(0, Math.ceil(Math.log2((b - a) / (local ? 2.1 : 3.6)))))
       const sample = e.fromY === undefined ? ground : (x, z) => roadHeight(x, z, e)
       const half = width * 0.5
       const path = e.bridge
@@ -150,7 +165,7 @@ export function streetTiles(scene, assets) {
           ? 0.85
           : winding
             ? 1.5
-            : width < 8
+            : avenueWidth(e) < 8
               ? 2.66
               : 4.53
       const raised = near && path > 2 && len > 27 && e.fromY === undefined
@@ -160,7 +175,7 @@ export function streetTiles(scene, assets) {
         const extra = winding ? 0.81 : len < 28 ? 1.58 : 1.08
         const t0 = a - (a === 0 ? extra : 0.015),
           t1 = b + (b === len ? extra : 0.015)
-        const count = curb ? Math.max(4, n / 2) : n
+        const count = curb && !local ? Math.max(4, n / 2) : n
         const stations = curb && curbStations(curbCuts(e, side), t0, t1, count)
         const strips = stations ? stations.length - 1 : count
         const template = assets[(curb ? 'curb' : side ? 'edge' : 'lane') + strips].geometry
@@ -173,8 +188,6 @@ export function streetTiles(scene, assets) {
           const at = stations && stations[Math.round(fraction * strips)]
           const t = at ? at.t : t0 + fraction * (t1 - t0)
           const out = pos.getX(i)
-          const front = Math.min(t - start, len - t - end)
-          const taper = clamp((front - 1.38) / 3.05, 0, 1)
           const lateral = curb
             ? side * (half + (out < 0.26 ? out : 0.26 + ((path - 0.26) * (out - 0.26)) / 4.29))
             : side
@@ -182,6 +195,11 @@ export function streetTiles(scene, assets) {
               : pos.getX(i) * width
           const x = p.x + dx * t - dz * lateral,
             z = p.z + dz * t + dx * lateral
+          let front = Math.min(t - start, len - t - end)
+          if (local && curb) {
+            front = Math.min(t - cornerSetback(e, p, lateral), len - t - cornerSetback(e, e.q, lateral))
+          }
+          const taper = local ? clamp((front + 0.95) / 1.67, 0, 1) : clamp((front - 1.38) / 3.05, 0, 1)
           const y =
             sample(x, z) +
             (curb
@@ -196,14 +214,20 @@ export function streetTiles(scene, assets) {
           } else normal(batch.normal, x, z, sample)
           if (!side) {
             batch.street.push(lateral, t, t - start, len - t - end)
-            batch.roadKind.push(half, e.oneway ? -1 : 1, e.rail ? 1 : 0, winding ? 1 : 0)
-          } else batch.street.push(Math.abs(lateral) - half, t, Math.min(t - start, len - t - end), 0)
+            batch.roadKind.push(
+              half,
+              e.oneway ? -1 : 1,
+              e.rail ? 1 : 0,
+              winding ? 1 : e.name === 'Ross Aly' ? -2 : local ? -1 : 0,
+            )
+          } else batch.street.push(Math.abs(lateral) - half, t, front, local ? -1 : 0)
         }
       }
     }
     const deck = asphalt.finish(road, 'Street grid'),
       walk = sidewalk.finish(pavement, 'Sidewalks')
     const meshes = [deck, walk].filter(Boolean)
+    for (const mesh of meshes) mesh.layers.set(2)
     scene.add(...meshes)
     return meshes
   }
@@ -246,6 +270,15 @@ export function streetTiles(scene, assets) {
           if (item.streets) for (const o of item.streets) release(scene, o)
           item.lod = lod
           item.streets = lod ? streets(item.parts, lod === 2) : null
+        }
+        if (item.streets) {
+          // The cube probe sees a 192 px horizon. Only tiles near the car
+          // need their curb cuts and lane paint projected into that strip.
+          const gap = Math.max(Math.abs(p.x - item.x), Math.abs(p.z - item.z)) - size * 0.5
+          for (const mesh of item.streets) {
+            const reach = mesh.material === pavement ? 58 : 123
+            mesh.layers.set(gap < reach ? 2 : 3)
+          }
         }
       }
     }

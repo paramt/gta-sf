@@ -9,6 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/*.test.js",
     "streets": "node tools/offline.mjs --streets",
+    "north-beach": "node tools/offline.mjs --north-beach",
+    "chinatown": "node tools/offline.mjs --chinatown",
     "test:houses": "node tests/houses.mjs",
     "offline": "npm run build && node tools/offline.mjs",
     "test:browser": "node tests/play.mjs && node tests/race.mjs"

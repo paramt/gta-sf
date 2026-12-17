@@ -53,3 +53,33 @@ export function nearestRide(cars, p) {
   }
   return ride
 }
+
+// In stop-and-go traffic the chase camera can end up inside the cable car
+// behind us. Clip the boom against the actual direction of each tall vehicle.
+export function chaseClearance(cars, p, yaw, distance, height) {
+  let clear = distance
+  for (const c of cars) {
+    if (!c.active || c === p || !(c.transit || c.lowrider || c.model === 'van' || c.waymo)) continue
+    const dx = c.x - p.x,
+      dz = c.z - p.z
+    if (dx * dx + dz * dz > (distance + c.halfLength + 2) ** 2 || c.y - p.y > 4) continue
+    const sin = Math.sin(c.yaw),
+      cos = Math.cos(c.yaw)
+    const side = dx * cos - dz * sin,
+      along = dx * sin + dz * cos
+    const width = c.transit ? 1.64 : 1.33,
+      length = c.halfLength + 0.31
+    const x = Math.sin(yaw - c.yaw) || 1e-9,
+      z = Math.cos(yaw - c.yaw) || 1e-9
+    const u = side / x,
+      v = along / z,
+      w = width / Math.abs(x),
+      l = length / Math.abs(z)
+    const near = Math.max(u - w, v - l)
+    if (near >= clear || near <= 0 || near > Math.min(u + w, v + l)) continue
+    const roof = c.transit ? 3.82 : c.lowrider ? 1.83 : 2.19
+    if (c.y + roof + 0.23 < p.y + 1.3 + ((height - 1.3) * near) / distance) continue
+    clear = near
+  }
+  return clear
+}

@@ -19,11 +19,17 @@ import {
   venues,
   roads,
   clamp,
+  inChinatown,
+  grantCorridor as grant,
 } from './city.js'
 import { spanMatrix, waterfrontDetails } from './waterfront.js'
 import { green } from './terrain.js'
 import { curbCuts, inDriveway } from './curbCuts.js'
 import { night } from './surfaces.js'
+import { inWashingtonSquare } from './northPark.js'
+import { inPortsmouth } from './ctSquare.js'
+import { avenue } from './northAvenue.js'
+const curatedPark = (x, z) => inWashingtonSquare(x, z) || inPortsmouth(x, z)
 
 function textMaker(template) {
   const cache = new Map()
@@ -111,8 +117,6 @@ function landmarks(scene, assets, collider, text) {
       building.add(sails)
     }
   }
-  const gate = geo(-122.40563, 37.79069)
-  place('gate', gate.x, gate.z, 0.17, ground(gate.x, gate.z), 0.82)
   for (const v of venues) {
     const { doorX: x, doorZ: z, angle } = v
     const doorway = place('portal', x, z, angle, heightAt(x, z) + sidewalkRise(x, z))
@@ -166,7 +170,7 @@ function lamps(scene, template) {
       void main(){
         float d=dot(uvp,uvp);
         float a=(.028/(.035+d)-.029+exp(-54.*d)*1.39)*brightness;
-        gl_FragColor=vec4(1.,.75,.46,a);
+        gl_FragColor=vec4(1.,.75,.46,max(a,0.));
       }
     `,
   })
@@ -290,7 +294,7 @@ export function streetscape(scene, assets, collider) {
     scene.add(mesh)
     letters.push(mesh)
   }
-  function rebuild(p) {
+  function rebuild(p, occupied) {
     cullPiers(p)
     for (const v of venues) pool(v.x, v.z, heightAt(v.x, v.z), 8.4, 0.89, v.id === 'club' ? 5 : 1)
     for (const mesh of groups.values()) mesh.count = 0
@@ -312,7 +316,7 @@ export function streetscape(scene, assets, collider) {
               z = crowns[k + 1] * 0.25
             const t = rng(),
               a = rng()
-            if (!close(x, z, 1130)) continue
+            if (!close(x, z, 1130) || curatedPark(x, z)) continue
             const size = clamp(crowns[k + 2] / 81, 0.54, 3.3)
             const type = close(x, z, 70)
               ? leafType(a)
@@ -335,7 +339,9 @@ export function streetscape(scene, assets, collider) {
             const r = random(),
               a = random(),
               t = random()
-            if (!close(x, z, 970)) continue
+            if (!close(x, z, 970) || curatedPark(x, z)) continue
+            // The surveyed canopy intersects the new wall at Old Saint Mary's.
+            if (x === 2997.5 && z === -3101.5) continue
             if (!close(x, z, 356)) {
               tint.setRGB(0.83 + t * 0.32, 0.78 + a * 0.31, 0.73 + t * 0.24)
               add('Grove', x, z, a * 6.283, 0.63 + r * 0.61, tint, ground(x, z) - 0.08)
@@ -371,7 +377,14 @@ export function streetscape(scene, assets, collider) {
         for (let k = 0; k < 2; k++) {
           const x = (i + random()) * 128,
             z = (j + random()) * 128
-          if (close(x, z, 111) && green(x, z) && ground(x, z) > 4 && roadDist(x, z) > 1.61 && !landUse(x, z))
+          if (
+            close(x, z, 111) &&
+            !curatedPark(x, z) &&
+            green(x, z) &&
+            ground(x, z) > 4 &&
+            roadDist(x, z) > 1.61 &&
+            !landUse(x, z)
+          )
             add(random() < 0.47 ? 'picnic' : 'bench', x, z, random() * 6, 1)
         }
       }
@@ -381,7 +394,14 @@ export function streetscape(scene, assets, collider) {
         const rnd = seedRandom(Math.imul(i, 22695477) ^ Math.imul(j, 134775813))
         const x = (i + rnd()) * 4,
           z = (j + rnd()) * 4
-        if (!green(x, z) || !close(x, z, 64) || ground(x, z) < 5 || roadDist(x, z) < 5.1 || landUse(x, z))
+        if (
+          !green(x, z) ||
+          !close(x, z, 64) ||
+          curatedPark(x, z) ||
+          ground(x, z) < 5 ||
+          roadDist(x, z) < 5.1 ||
+          landUse(x, z)
+        )
           continue
         const c = 0.71 + rnd() * 0.43
         surfaceProp(
@@ -409,6 +429,7 @@ export function streetscape(scene, assets, collider) {
       if (e.bridge || e.kind.startsWith('motorway') || e.len < 19) continue
       const { dx, dz, len } = e
       for (const side of [-1, 1]) {
+        const rectory = e.name === 'Filbert St' && side === 1 && e.p.x > 2690 && e.p.x < 2701
         const cuts = curbCuts(e, side)
         const angle = Math.atan2(dz * side, -dx * side)
         const at = (t, offset = 1.03) => [
@@ -417,6 +438,7 @@ export function streetscape(scene, assets, collider) {
         ]
         if (
           side === 1 &&
+          !rectory &&
           e.len > 72 &&
           e.kind === 'residential' &&
           e.width > 8 &&
@@ -442,7 +464,7 @@ export function streetscape(scene, assets, collider) {
             prev = { x, z }
           }
         }
-        for (let t = side > 0 ? 16 : 32; t < len - 8; t += 54) {
+        for (let t = side > 0 ? 16 : 32; !rectory && !avenue(e) && !grant(e) && t < len - 8; t += 54) {
           if (inDriveway(cuts, t)) continue
           const [x, z] = at(t)
           if (!close(x, z, 264) || roadDist(x, z) < 0.26 || green(x, z)) continue
@@ -465,7 +487,12 @@ export function streetscape(scene, assets, collider) {
               ),
             )
         }
-        if (e.p.links.length > 2 && !done.has(e.p.id) && close(e.p.x, e.p.z, 143)) {
+        if (
+          e.p.links.length > 2 &&
+          !inChinatown(e.p.x, e.p.z) &&
+          !done.has(e.p.id) &&
+          close(e.p.x, e.p.z, 143)
+        ) {
           const cross = e.p.links
             .map((i) => roads[i])
             .find((a) => a.name !== e.name && Math.abs(a.dx * dz - a.dz * dx) > 0.68)
@@ -487,7 +514,7 @@ export function streetscape(scene, assets, collider) {
             const roof = sidewalkRise(x, z)
             if (roof < 0.075) continue
             const y = heightAt(x, z) + roof
-            if (slots && Math.abs(t - 12) > 1.24 && Math.abs(t - 16) > 1.18)
+            if (slots && Math.abs(t - 12) > 1.24 && Math.abs(t - 16) > 1.18 && !occupied(x, z))
               add('meter', x, z, angle, 1, undefined, y)
             if (rnd() < 0.57 && close(x, z, 49)) {
               const [lx, lz] = at(t, -0.54)

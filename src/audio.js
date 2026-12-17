@@ -1,4 +1,5 @@
 import program from './radio.json'
+import { nightSound } from './northSound.js'
 
 // Engine harmonics, street sounds and 98.3 Bay FM.
 export class AudioBus {
@@ -15,6 +16,7 @@ export class AudioBus {
     this.master.connect(c.destination)
     const output = (this.street = c.createGain())
     output.connect(this.master)
+    this.nightlife = nightSound(c, output)
     // Stream the mix to avoid decoding the entire broadcast at startup.
     this.radio = document.getElementById('bayfm')
     // Pick a time within the whole broadcast, including mid-conversation.
@@ -93,7 +95,8 @@ export class AudioBus {
   }
   syncRadio(g) {
     if (!this.hasStation || !this.radio) return
-    const playing = g.inCar && g.profile.carRadio && !g.profile.mute && !g.pause && !g.photo && !document.hidden
+    const playing =
+      g.inCar && g.profile.carRadio && !g.profile.mute && !g.pause && !g.photo && !document.hidden
     if (playing === this.tuned) return
     this.tuned = playing
     this.street.gain.setTargetAtTime(playing ? 0.68 : 1, this.ctx.currentTime, 0.08)
@@ -213,6 +216,7 @@ export class AudioBus {
       0.035,
     )
     this.soundscape(g, t)
+    this.nightlife.update(g, t)
     const speed = g.inside ? 0 : Math.abs(p.v)
     const hz = 31 + speed * 1.1 + (speed % 10.74) * 4.2 + (keys.up ? 7 : 0)
     const motor = g.walking || g.ride ? 0 : keys.up ? 0.15 : 0.078

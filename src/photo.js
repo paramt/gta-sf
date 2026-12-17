@@ -1,4 +1,6 @@
 import { clamp, district, ground, coordinates } from './city.js'
+import { walkingTours } from './ctWalk.js'
+import './ctWalk.css'
 import { homePanel } from './homePanel.js'
 
 // Freeze the simulation and move an independent camera. Streaming follows the
@@ -41,6 +43,7 @@ export function photoMode(g, camera, canvas) {
     fov = view.fov
   }
   const panel = homePanel(g, overlay, camera, frame, close)
+  const tour = walkingTours(overlay, g, close)
   function open(view) {
     if (g.inside || g.pause) return
     g.photo = true
@@ -54,6 +57,7 @@ export function photoMode(g, camera, canvas) {
     title = view?.name ? view : null
     if (view) frame(view)
     panel.show(view)
+    tour.show(view)
     overlay.hidden = false
     overlay.classList.remove('clean')
   }
@@ -69,6 +73,12 @@ export function photoMode(g, camera, canvas) {
       case 'Escape':
       case 'KeyP':
         close()
+        break
+      case 'BracketLeft':
+        tour.step(-1)
+        break
+      case 'BracketRight':
+        tour.step(1)
         break
       case 'KeyF':
         updateLens((lens.aperture + 1) % 3)
@@ -120,6 +130,7 @@ export function photoMode(g, camera, canvas) {
     if (title && Math.hypot(title.x - pos.x, title.z - pos.z) > 110) {
       title = null
       panel.show(null)
+      tour.show(null)
     }
     caption.textContent = title?.name || district(pos.x, pos.z)
     degrees.textContent =

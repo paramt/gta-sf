@@ -525,6 +525,7 @@ const primaryNames = new Set([
   'Mission',
   'Golden Gate Park',
   'North Beach',
+  'Chinatown',
   'Financial District/South Beach',
   'Sunset/Parkside',
   'Twin Peaks',
@@ -555,7 +556,9 @@ const landmarks = [
   ['Oracle Park', -122.38925, 37.77858],
   ['Sutro Tower', -122.45284, 37.75522],
   ['Dutch Windmill', -122.5094, 37.77043],
-  ['Dragon Gate', -122.40563, 37.79069],
+  ['Dragon Gate', -122.405576, 37.790696],
+  ['Sing Chong Building', -122.40615, 37.79259],
+  ['Sing Fat Building', -122.40612, 37.79229],
 ].map(([name, lon, lat]) => ({ ...geo(lon, lat), name }))
 function drawLabels(c, v, pins, visible, trails, sites) {
   const occupied = pins.map(({ x, y, r }) => [x - r - 3, y - r - 3, x + r + 3, y + r + 3])

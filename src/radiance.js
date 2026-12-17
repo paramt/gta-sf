@@ -17,6 +17,7 @@ export function reflections(renderer, scene) {
   }
   const buffers = [cube(), cube()]
   const capture = new T.CubeCamera(1.25, 395, buffers[0])
+  capture.layers.enable(2)
   capture.coordinateSystem = renderer.coordinateSystem
   capture.updateCoordinateSystem()
   const origin = new T.Vector3(),

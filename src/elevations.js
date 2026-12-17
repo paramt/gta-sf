@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { ground, clamp, roadDist } from './city.js'
 import { gx, gz, bayCount, roofRise, shopping, stories } from './stock.js'
+import { hasCtRetail } from './ctRetail.js'
 
 const capacity = {
   HouseSash: 620,
@@ -14,6 +15,10 @@ const capacity = {
   Parapet: 730,
   Entablature: 510,
   IronLanding: 197,
+  Lintel: 580,
+  Pediment: 420,
+  SillRail: 162,
+  Dentils: 398,
 }
 const matrix = new T.Matrix4(),
   scale = new T.Vector3()
@@ -31,7 +36,7 @@ export function elevations(scene, assets, paint, finish) {
     scene.add(mesh)
   }
   const all = Object.values(groups)
-  function visit(b, p) {
+  function visit(b, p, custom = false) {
     const minor = b.h < 3.8 || b.use === 13
     if (minor || b.venue || b.use === 12) return
     const retail = shopping(b)
@@ -39,12 +44,23 @@ export function elevations(scene, assets, paint, finish) {
     const floorHt = Math.max(2.14, (b.h - 0.36) / floors)
     const older = b.arch <= 2 || b.arch === 6
     const housing = b.use === 1 || b.use === 2 || b.use === 3 || (!b.use && b.h <= 16 && b.material <= 1)
-    const bayWindow = housing && b.arch < 16 && b.h <= 25 && b.material <= 1
+    // Chinatown's timber galleries and sign brackets project into the same
+    // space as the standard fire escapes, sill guards and oriels.
+    const gallery = custom && hasCtRetail(b)
+    const bayWindow = !gallery && housing && b.arch < 16 && b.h <= 25 && b.material <= 1
     const projection = older ? 'HouseSash' : b.year >= 1940 ? 'BoxBay' : 'Oriel'
     const garage = (b.use === 1 || b.use === 2) && b.h > 5.1 && (b.year > 1918 || b.tint < 0.43)
-    const escape = b.year > 0 && b.year < 1964 && b.use !== 1 && b.h < 44 && b.material !== 1 && floors >= 3
+    const escape =
+      !gallery &&
+      b.year > 0 &&
+      b.year < 1964 &&
+      b.use !== 1 &&
+      b.h < 44 &&
+      (b.material !== 1 || (custom && b.id % 3 === 1)) &&
+      floors >= 3
     const n = b.ends?.[0] ?? b.n
     wash.copy(finish(b)).lerp(white, older ? 0.32 : 0.45)
+    const cornice = custom && older && b.id % 4 !== 1 ? 'Dentils' : older ? 'Entablature' : 'Parapet'
     for (let i = 0; i < n; i++) {
       const next = (i + 1) % n
       const x = gx(b, i),
@@ -69,7 +85,7 @@ export function elevations(scene, assets, paint, finish) {
         riseB = roofRise(b, next)
       const door = b.tint > 0.5 ? 0 : count - 1
       const fire = Math.floor(count * 0.5)
-      const fullShops = retail && len >= 7.84 && clear >= 1.8 && clear < 11.45
+      const fullShops = custom || (retail && len >= 7.84 && clear >= 1.8 && clear < 11.45)
       for (let j = 0; j < count; j++) {
         const t = (j + 0.5) / count
         const px = x + dx * t + nx * 0.027,
@@ -90,7 +106,7 @@ export function elevations(scene, assets, paint, finish) {
           )
         }
         if (b.h < 46 && Math.abs(riseA - riseB) / count < 0.35 && left > 4.3) {
-          attach(older ? 'Entablature' : 'Parapet', top - 0.03, 1, wash)
+          attach(cornice, top - 0.03, 1, wash)
         }
         if (left < 2.95 || range > 137 ** 2) continue
         const tall = Math.min(floorHt, Math.max(2.79, b.y + floorHt - base), left)
@@ -116,12 +132,23 @@ export function elevations(scene, assets, paint, finish) {
           (count < 4 || j % 3 !== 1) &&
           clear > 1.54 &&
           floorHt < 4.63
-        if (!(project || (escape && count > 2 && j === fire && clear > 2.1))) continue
+        const landing = escape && count > 2 && j === fire && clear > 2.1
+        const casing = custom && spacing >= 1.48 && spacing < 4.5 && floorHt >= 2.65 && floors <= 6
+        if (!(project || landing || casing)) continue
         for (let f = 1; f < floors; f++) {
           const y = b.y + f * floorHt
           if (y - base < 2.4 || y + floorHt > top + 0.15) continue
-          if (project) attach(projection, y, floorHt / 3.2, wash)
-          else if (f + 1 < floors) attach('IronLanding', y, floorHt / 3.2)
+          if (project && !landing) attach(projection, y, floorHt / 3.2, wash)
+          else {
+            if (casing) {
+              const arch =
+                older && (b.id % 2 === 0 || b.material === 2) && (f === floors - 1 || b.id % 5 === 0)
+              attach(arch ? 'Pediment' : 'Lintel', y, floorHt / 3.5, wash)
+              if (!gallery && !landing && f === 1 && b.id % 3 !== 0 && (j % 3 === 1 || j === door))
+                attach('SillRail', y, floorHt / 3.5)
+            }
+            if (landing && f + 1 < floors) attach('IronLanding', y, floorHt / 3.2)
+          }
         }
       }
     }

@@ -5,6 +5,8 @@ import { editsFor } from './homeStore.js'
 import * as T from 'three'
 import { footprints, clamp, key, ground, heightAt, venues, nearest, roadDist, geo } from './city.js'
 import { storefronts as retail } from './frontages.js'
+import { hasNorthRetail } from './northRetail.js'
+import { hasCtRetail } from './ctRetail.js'
 import { Batch, release } from './terrain.js'
 import { buildingMaterials } from './surfaces.js'
 
@@ -31,9 +33,11 @@ const towers = ['#b8c8c8', '#b9b2a9', '#b0b6b9', '#beb8ac', '#e1d9ca', '#7194a7'
 // Minimum displacement in the ground plane. Wall collisions and visible walls share the surveyed rings.
 // Crossing a second boundary inside a footprint puts the player in a courtyard.
 export function contactVector(b, x, z, radius) {
+  if (b.schedule && !b.schedule.active) return
   const xx = x - b.x,
     zz = z - b.z
   if (xx * xx + zz * zz > (b.r + radius) ** 2) return
+  if (b.shop && editsFor(b.shop)) return
   if (b.offset !== undefined) {
     let inside = false,
       dx = 0,
@@ -151,8 +155,10 @@ export function cityLots() {
         cells.get(k).push(b)
       }
   }
-  function collider(x, z, width, depth, angle = 0) {
+  function collider(x, z, width, depth, angle = 0, shop, schedule) {
     index({
+      shop,
+      schedule,
       x,
       z,
       w: width / 2,
@@ -165,7 +171,11 @@ export function cityLots() {
   const blocks = (x, z) => cells.get(key(x, z, 32))
   readStock((b) => {
     const { x, z } = b
-    if (spanSupports.has(b.id)) {
+    if (b.id === 775) {
+      // The garage roof is the public plaza. Its deck, paths, and individual
+      // colliders are supplied by Portsmouth Square.
+      b.special = { name: 'Portsmouth Square Garage' }
+    } else if (spanSupports.has(b.id)) {
       b.special = { name: b.name || 'Bridge support' }
     } else index(b)
     all.push(b)
@@ -241,10 +251,29 @@ const painted = [
 ].map((s) => new T.Color(s))
 const decode = (k) =>
   new T.Color().setRGB((k >> 11) / 31, ((k >> 5) & 63) / 63, (k & 31) / 31, T.SRGBColorSpace)
+// Schemes for the long elevations facing Columbus. Retain mapped building
+// colours and any paint applied in the house editor.
+const columbus = new Map(
+  [
+    [13687, 0xefe2be],
+    [1781, 0xca8666],
+    [7619, 0x93b4ad],
+    [2980, 0xcacfb8],
+    [17254, 0xe5ba75],
+    [3161, 0xe3b29c],
+    [70185, 0xd9b085],
+    [4581, 0xa1b0b2],
+    [34858, 0xf5e4ca],
+    [13801, 0xd4a683],
+    [14387, 0xe8cca4],
+    [6131, 0xe3d0ae],
+  ].map(([id, rgb]) => [id, new T.Color(rgb)]),
+)
 export function finish(b) {
   const paint = editsFor(b)?.wall
   if (paint) return new T.Color(paint)
   if (b.paint) return decode(b.paint)
+  if (columbus.has(b.id)) return columbus.get(b.id)
   if (b.h < 19.5 && (b.use === 1 || b.use === 2)) {
     const color = (b.tint * 13.51) % 1
     if ((b.arch === 1 || b.arch === 2) && b.tint < 0.72) return painted[Math.floor(color * painted.length)]
@@ -273,7 +302,11 @@ function shells(list, material) {
     const { r, g, b: blue } = finish(b)
     const roof = b.roofColor ? decode(b.roofColor) : null
     const facadeClass =
-      b.arch + 32 * b.material + (shopping(b) ? 256 : 0) + (b.use === 13 || b.h < 3.4 ? 512 : 0)
+      b.arch +
+      32 * b.material +
+      (shopping(b) ? 256 : 0) +
+      (b.use === 13 || b.h < 3.4 ? 512 : 0) +
+      (hasNorthRetail(b) || hasCtRetail(b) ? 1024 : 0)
     for (let i = 0; i < nv; i++) {
       batch.position.push(gx(b, i), y + h + roofRise(b, i), gz(b, i))
       batch.normal.push(0, 1, 0)
@@ -374,13 +407,25 @@ export function districts(scene, assets, lots) {
   const joinery = elevations(scene, assets, paint, finish)
   const distant = backdrop(scene, lots.tiles, finish)
   const plant = rooftopUnits(scene, assets, lots, paint)
-  const skyline = shells(lots.tall, shell)
-  if (skyline) scene.add(skyline)
+  // One city-wide mesh put every tower into every shadow and reflection,
+  // including probe faces looking away from downtown. Keep the full survey
+  // at the horizon but allow each camera to reject whole groups of towers.
+  const skyline = new Map()
+  for (const b of lots.tall) {
+    const id = key(b.x, b.z, 576)
+    if (!skyline.has(id)) skyline.set(id, [])
+    skyline.get(id).push(b)
+  }
+  for (const group of skyline.values()) {
+    const towers = shells(group, shell)
+    if (towers) scene.add(towers)
+  }
   function visit(b, p) {
     if (b.special || (b.x - p.x) ** 2 + (b.z - p.z) ** 2 > (145 + b.r * 0.5) ** 2) return
-    if (houses.visit(b, p)) return
-    joinery.visit(b, p)
-    if (shopping(b) && b.use !== 13) storefront.visit(p, b)
+    const custom = hasNorthRetail(b) || hasCtRetail(b)
+    if (!custom && houses.visit(b, p)) return
+    joinery.visit(b, p, custom)
+    if (!custom && shopping(b) && b.use !== 13) storefront.visit(p, b)
   }
   function update(p) {
     plant(p)
@@ -398,6 +443,12 @@ export function districts(scene, assets, lots) {
         if (tile.mesh) release(scene, tile.mesh)
         tile.mesh = null
         tile.lod = 0
+      }
+      // Leave distant low-rise walls out of local street reflections.
+      if (tile.mesh) {
+        tile.mesh.layers.enable(3)
+        if (d < 404 ** 2) tile.mesh.layers.enable(0)
+        else tile.mesh.layers.disable(0)
       }
       if (d < 332 ** 2) for (const b of tile.items) visit(b, p)
     }

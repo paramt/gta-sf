@@ -2,10 +2,11 @@ import { citySearch } from './search.js'
 import { carNames } from './fleet.js'
 import { waymoPanel } from './waymoPanel.js'
 import * as T from 'three'
-import { clamp, dist, spots, district, heightAt, nearest, venues } from './city.js'
+import { clamp, dist, spots, district, inChinatown, inNorthBeach, heightAt, nearest, venues } from './city.js'
 import { missions, tapes, route } from './routes.js'
 import { renderMap } from './map.js'
 import { angleDelta, heading } from './dynamics.js'
+import { jazz, dance, rap } from './northRecords.js'
 import './hud.css'
 
 export const $ = (id) => document.getElementById(id)
@@ -260,6 +261,26 @@ function waypoint(g, camera) {
 export function ui(g, action) {
   citySearch(g)
   const updateWaymo = waymoPanel(g)
+  const credits = $('streetCredits').querySelector('div')
+  for (const [source, songs] of [
+    ['Bands', jazz],
+    ['Clubs', dance],
+    ['Car stereos', rap],
+  ]) {
+    const label = document.createElement('b')
+    label.textContent = source
+    credits.append(label)
+    for (const song of songs) {
+      const row = document.createElement('p')
+      const link = document.createElement('a')
+      link.href = song.url
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = song.title
+      row.append(link, ' · ' + song.artist)
+      credits.append(row)
+    }
+  }
   $('hud').hidden = false
   $('stars').innerHTML = star.repeat(5)
   $('rpm').innerHTML = '<i></i>'.repeat(25)
@@ -405,6 +426,7 @@ export function ui(g, action) {
     $('job').hidden = !job
     html($('job'), job)
     const exit = inside ? 'Leave' : g.walking ? (g.transit?.waymo ? 'Ride' : 'Enter') : 'Exit'
+    const tour = (inChinatown(p.x, p.z) || inNorthBeach(p.x, p.z)) && !g.action
     const hints = g.ride
       ? [
           ...(g.ride.waymo
@@ -432,7 +454,7 @@ export function ui(g, action) {
               ['Space', 'Jump'],
               ['C', 'Camera'],
               ['M', 'Map'],
-              ['Esc', 'Pause'],
+              tour ? ['P', 'Photo tour'] : ['Esc', 'Pause'],
             ]
           : [
               ['W A S D', 'Drive'],
@@ -441,7 +463,7 @@ export function ui(g, action) {
               ['C', 'Camera'],
               ...(g.sound.hasStation ? [['T', 'Radio']] : []),
               ['M', 'Map'],
-              ['Esc', 'Pause'],
+              tour ? ['P', 'Photo tour'] : ['Esc', 'Pause'],
             ]
     if (
       html(

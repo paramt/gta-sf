@@ -5,6 +5,27 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (x, z, y = 0) => ({ x, z, y })
 export const geo = (lon, lat) => point((lon + 122.44) * 88110, (37.765 - lat) * 110990)
 export const coordinates = (x, z) => [x / 88110 - 122.44, 37.765 - z / 110990]
+// Local detail area along Columbus from Lombard to the edge of Jackson Square.
+export function inNorthBeach(x, z) {
+  // Broadway continues past Kearny to the clubs at Montgomery.
+  if (x > 3000 && x < 3230 && Math.abs(z + 3658 + (x - 3000) * 0.158) < 42) return true
+  if (x < 2240 || x > 3160 || z < -4260 || z > -3440) return false
+  const along = (x - 2730) * 0.754 + (z + 3828) * 0.657
+  const across = (z + 3828) * 0.754 - (x - 2730) * 0.657
+  return along < 549 && Math.abs(across + 42) < 175
+}
+// The Grant axis is nearly parallel to Stockton. Include Kearny and the
+// full length of California between the cable tracks and the pagodas.
+export function inChinatown(x, z) {
+  if (z < -3654 || z > -2804) return false
+  const east = x - 3001.2 - (z + 3046.8) * 0.16
+  return east > -183 && east < 169
+}
+export const grantCorridor = (r) => r.name === 'Grant Ave' && r.p.z > -3643 && r.p.z < -2837
+// Retain the full sidewalk and intersection class when the asphalt narrows.
+export const avenueWidth = (r) => (r.width < 8 && grantCorridor(r) ? 8 : r.width)
+export const detailedStreet = (x, z) => inNorthBeach(x, z) || inChinatown(x, z)
+export const northStart = [2808.6, -3759.84, 0.85, 'Columbus Ave']
 export function seedRandom(seed) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 }
@@ -92,6 +113,37 @@ export function roadDist(x, z) {
     }
   return best
 }
+// Columbus cuts the grid diagonally. Measure the distance from the node
+// along each side independently until the cross street clears the curb.
+export function cornerSetback(edge, node, lateral) {
+  const dir = node === edge.p ? 1 : -1
+  let setback = -300
+  for (const id of node.links) {
+    const other = roads[id]
+    if (other === edge) continue
+    const side = node === other.p ? 1 : -1
+    const sin = (edge.dx * other.dz - edge.dz * other.dx) * side
+    const cos = (edge.dx * other.dx + edge.dz * other.dz) * side * dir
+    // An alley can split the last few metres before a diagonal junction.
+    // Carry the setback over one straight connector so Vallejo's curb
+    // doesn't cut through the southbound traffic lane on Columbus.
+    if (
+      edge.len > 27 &&
+      other.len <= 27 &&
+      cos < -0.998 &&
+      other.name === edge.name &&
+      inNorthBeach(node.x, node.z)
+    ) {
+      const far = side === 1 ? other.q : other.p
+      const reach = cornerSetback(other, far, -side * dir * lateral)
+      setback = Math.max(setback, reach - other.len)
+    }
+    if (Math.abs(sin) < 0.35 || lateral * sin < 0) continue
+    const t = (other.width / 2 + Math.abs(lateral) * cos) / Math.abs(sin)
+    setback = Math.max(setback, Math.min(t, other.len + other.width / 2))
+  }
+  return setback
+}
 // Matches the raised Blender curb sections in terrain.js. Walkers and
 // parking maneuvers use different transition widths at the edge of the road.
 export function sidewalkRise(x, z, soft = 0.19) {
@@ -107,7 +159,7 @@ export function sidewalkRise(x, z, soft = 0.19) {
     const d = Math.sqrt((a - t * e.dx) ** 2 + (b - t * e.dz) ** 2) - e.width * 0.5
     clear = Math.min(d, clear)
     if (clear < -0.08) return 0
-    const extent = e.width < 8 ? 2.66 : 4.53
+    const extent = avenueWidth(e) < 8 ? 2.66 : 4.53
     if (
       d >= extent ||
       e.len <= 27 ||
@@ -130,7 +182,14 @@ function terrain(data, x, z, n, s, scale) {
 }
 export function ground(x, z) {
   if (Math.max(Math.abs(x), Math.abs(z)) > 8190) return terrain(horizon, x, z, 769, 64, 0.05)
-  return terrain(heights, x, z, 2049, 8, 0.02)
+  const h = terrain(heights, x, z, 2049, 8, 0.02)
+  // Level the two chess courts on the sloping garage roof and taper into
+  // the surveyed grade. Landscape meshes, wheels and feet share the profile.
+  if (x < 3024 || x > 3085 || z < -3322 || z > -3280) return h
+  const east = x > 3055
+  const d = Math.hypot(x - (east ? 3070.62 : 3041.69), z + (east ? 3294.83 : 3305.6))
+  const t = clamp((13 - d) / 7, 0, 1)
+  return mix(h, east ? 15.47 : 18.13, t * t * (3 - 2 * t))
 }
 export function onSpan(x, z, margin = 15) {
   if (z > -2500 || (x > -3000 && x < 4300)) return
@@ -264,12 +323,19 @@ export function district(x, z) {
   if (x < -6100 && z > -1350) return 'Ocean Beach'
   if (z < -4550 && x > 1800 && x < 2950) return 'Fisherman’s Wharf'
   if (x > 2980 && x < 3490 && z < -3710) return 'Telegraph Hill'
+  // The official reporting area ends at California, south of which the
+  // Grant shopping street continues another two blocks to the Dragon Gate.
+  if (z <= -2837 && z > -3060 && Math.abs(x - 3001.2 - (z + 3046.8) * 0.16) < 28) return 'Chinatown'
   if (z > -2850 && z < -2300 && x > 2580 && x < 3180) return 'Union Square'
   if (x > 3890 && z < -2250 && z > -3390) return 'Embarcadero'
   for (const h of neighborhoods) {
     if (x < h.l || x > h.r || z < h.t || z > h.b) continue
-    if (contains(x, z, h.ring))
+    if (contains(x, z, h.ring)) {
+      // The reporting polygon includes Green Street and the Broadway
+      // marquees. Use the same local name as the walk along those blocks.
+      if (h.name === 'Chinatown' && z < -3620 && inNorthBeach(x, z)) return 'North Beach'
       return h.name === 'South of Market' ? 'SoMa' : h.name.replace('/South Beach', '').split('/')[0]
+    }
   }
   return 'San Francisco'
 }
@@ -286,6 +352,27 @@ function network(data) {
   function node([x, z]) {
     const id = Math.round(x * 2) * 100000 + Math.round(z * 2)
     if (!byCoord.has(id)) {
+      // Ross Alley is only three to four metres across. The road survey
+      // clips a wall on its east side. Correct the two shared intersections
+      // before computing lengths so Jackson and Washington still connect.
+      if (x === 2869.6 && z === -3432.6) {
+        x -= 1.25
+        z += 0.19
+      }
+      if (x === 2884.1 && z === -3334.5) {
+        x -= 1.65
+        z += 0.25
+      }
+      // The three northern intersections of Grant were snapped against the
+      // east storefronts. Move the connected nodes together, preserving turns.
+      if (
+        (x === 2938.3 && z === -3443.4) ||
+        (x === 2922.8 && z === -3540.8) ||
+        (x === 2912.5 && z === -3603.7)
+      ) {
+        x -= 0.63
+        z += 0.1
+      }
       const p = { x, z, id: nodes.length, links: [] }
       nodes.push(p)
       byCoord.set(id, p)
@@ -316,7 +403,7 @@ function network(data) {
         dx: (q.x - p.x) / len,
         dz: (q.z - p.z) / len,
         len,
-        width: w,
+        width: name === 'Ross Aly' ? 3.1 : name === 'Grant Ave' && p.z <= -3200 && p.z > -3643 ? 6.8 : w,
         name,
         oneway: !!one,
         kind,
@@ -378,6 +465,8 @@ function network(data) {
     streetSpot('Ocean Beach', -6260, -510, 3.14, 'Great Hwy'),
     streetSpot('Bay Bridge', 4870, -2965, -0.74, 'Bay Bridge'),
     streetSpot('Esprit Park', 4360, 442, Math.PI, 'Minnesota St'),
+    streetSpot('North Beach', ...northStart),
+    streetSpot('Chinatown', 2973, -3221, 0.16, 'Grant Ave'),
   )
 }
 export async function loadCity() {

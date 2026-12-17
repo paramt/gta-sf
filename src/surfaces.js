@@ -160,11 +160,23 @@ export function streetMaterials() {
     float seams=1.-smoothstep(.0,.23,abs(mod(lane.x+variable*.06+1.5,3.5)-1.75));
     float paintNoise=grain(p*87.)*.43+grain(p*27.)*.35+grain(p*5.1)*.29;
     float shoulder=smoothstep(.0,.93,fromEdge);
+    bool avenue=layoutA.w<-.5;
     vec3 base=mix(vec3(fine),stone,.34)*vec3(.445,.482,.505);
     base*=clamp(.67+slab*2.14+variable*.54,.43,1.56);
     base*=.93-.19*wear-.076*seams;
     base+=vec3(.027,.019,.013)*(1.-shoulder)*residue;
     base*=.76+.24*shoulder;
+    if(avenue){
+      // Saw cuts, oxidized paving and tar repairs don't follow the tile grid.
+      float patchNoise=grain(p*.082)+grain(p*.47)*.22+grain(p*4.)*.05;
+      base*=1.-.174*smoothstep(.06,.115,patchNoise);
+      vec2 trench=abs(vec2(lane.x+width*.67,mod(t+2.4,29.)-14.5)+variable*.074);
+      float band=min(trench.x+.02,trench.y+.08);
+      base*=1.-.15*(1.-smoothstep(.09,.25,band));
+      float seal=abs(grain(p*.24)+grain(p*1.08)*.27+grain(p*4.)*.14);
+      base*=1.-fade*.43*(1.-smoothstep(.004,.018,seal))*smoothstep(.02,.26,patchNoise);
+      base*=1.-.32*exp(-abs(fromEdge)*2.);
+    }
     // Worn dual center stripes, reflector studs and chipped thermoplastic.
     float median=max(lineMask(ax-.16,.059),lineMask(ax,.05)*step(width,4.9));
     float preserved=smoothstep(.53,.926,rough+paintNoise+.06);
@@ -175,6 +187,12 @@ export function streetMaterials() {
     float band=step(.15,edge)*step(edge,2.62);
     float crossing=lineMask(mod(lane.x+1.,1.08)-.54,.286)*band;
     float stop=lineMask(edge-3.26,.15);
+    if(avenue){
+      crossing*=.82+.18*smoothstep(-.34,.25,paintNoise);
+      crossing=max(crossing,max(lineMask(edge-.15,.09),lineMask(edge-2.62,.09)));
+      stop*=step(0.,(lane.z-lane.w)*lane.x);
+      stripe*=step(3.24,edge);
+    }
     stripe=max(stripe,max(crossing,stop)*step(.44,fromEdge));
     float white=painted*max(stripe,(1.-dual)*lineMask(ax,.07)*dash)*(.68+.32*fade);
     float yellow=median*dual*painted*(.46+.54*fade)*step(3.52,edge);
@@ -205,6 +223,34 @@ export function streetMaterials() {
       float steel=lineMask(gauge-.568,.041);
       polished=max(polished,steel);
       base+=vec3(.22,.219,.21)*steel*fade;
+      if(avenue){
+        // Flush track plates and burnished rail heads, set in older asphalt.
+        float groove=lineMask(gauge-.51,.047);
+        float jointMark=lineMask(mod(t+1.4,2.83)-1.41,.019);
+        vec3 pad=vec3(.105,.104,.099)*(.82+.68*variable+.92*fine-.21*jointMark);
+        pad*=1.-.35*max(lineMask(gauge-.707,.016),lineMask(gauge,.037));
+        pad=mix(pad,vec3(.027,.022,.021),groove*.92);
+        pad+=vec3(.148,.143,.132)*steel*(.82+fine);
+        base=mix(base,pad,bed*corner*(1.-.83*white));
+      }
+    }
+    if(layoutA.w< -1.5){
+      // A narrow pedestrian-scale lane. Vitrified brick with a flush
+      // granite drain along each wall, meeting asphalt at both ends.
+      vec2 block=vec2(lane.x/.342,t/.172);
+      block.x+=mod(floor(block.y),2.)*.5;
+      float grout=min(.5-abs(fract(block.x)-.5),.5-abs(fract(block.y)-.5));
+      float joint=1.-smoothstep(.006,.047,grout);
+      float tone=hash1(floor(block));
+      float trim=1.-smoothstep(.184,.196,fromEdge);
+      vec3 fired=mix(vec3(.232,.092,.055),vec3(.388,.198,.107),tone);
+      fired=mix(fired,vec3(.105,.083,.073),joint*.79*fade);
+      fired=mix(fired,vec3(.18,.154,.133)*(.69+.29*step(.023,mod(t,.523))),trim);
+      base=mix(vec3(.054,.057,.061),fired,corner)*(.58+fine*.88+variable*.23);
+      base*=.83+.17*shoulder;
+      white=0.;
+      yellow=0.;
+      dotMark=0.;
     }
     if(layoutA.w>.5){
       float row=floor(t/.203);
@@ -213,6 +259,11 @@ export function streetMaterials() {
     }
     float pools=grain(p*.47)*.74+grain(p*1.66)*.28+grain(p*8.61)*.08;
     float rainPool=.377+.48*smoothstep(-.391,.27,pools)+.072*wear-.084*yellow+.041*polished;
+    if(avenue){
+      float puddle=smoothstep(-.11,.21,pools+.33*variable-.06*wear+.11*(1.-shoulder));
+      rainPool=clamp(.14+.75*puddle+.11*polished-.09*max(white,yellow),.06,.96);
+      base*=1.-wetness*puddle*.26;
+    }
     float damp=clamp(wetness+.11*(.71-rough),0.,1.);
     diffuseColor.rgb=base*(1.-damp*.24);
   `,
@@ -257,6 +308,14 @@ export function streetMaterials() {
     float raw=step(0.,edge);
     vec3 rim=mix(vec3(.444,.437,.398),vec3(.406,.028,.016),step(0.,5.-walkUV.z)*smoothstep(-.35,.1,dirt+.49));
     base=mix(base,rim*(.79+scan*.59+dirt*.22)*(.63+.37*raw),curb);
+    if(walkUV.w<-.5){
+      float stains=grain(p*.23)+.46*grain(p*.056)+dirt*.18;
+      base*=vec3(1.02,.945,.856)*(.84+.28*stains);
+      base*=1.-.32*exp(-abs(edge-.235)*3.1);
+      float zone=1.-smoothstep(4.95,5.05,walkUV.z);
+      vec3 red=vec3(.495,.024,.013)*(.8+scan*.64+dirt*.24);
+      base=mix(base,red,curb*zone*smoothstep(-.47,-.22,grain(p*46.)));
+    }
     if(walkUV.w>.5&&walkUV.w<1.5)base=vec3(.41,.287,.166)*(.57+scan*1.6);
     if(walkUV.w>2.5)base*=1.-.7*lineMask(mod(walkUV.y,.35)-.175,.026);
     diffuseColor.rgb=base*(1.-wetness*.26);
@@ -399,7 +458,8 @@ export function buildingMaterials() {
     float facadeType=mod(attrs,32.);
     float stock=mod(floor(attrs/32.),8.);
     float hasRetail=mod(floor(attrs/256.),2.);
-    float outbuilding=step(512.,attrs);
+    float outbuilding=mod(floor(attrs/512.),2.);
+    bool columbus=attrs>=1024.;
     float style=float(facadeType==16.||facadeType==18.);
     float ornament=float(facadeType<3.||facadeType==6.);
     float deco=float(facadeType==4.||facadeType==20.);
@@ -419,6 +479,8 @@ export function buildingMaterials() {
     float seed=hash1(cell+type*10.);
     vec2 frame=mix(vec2(.396-.08*industrial+.061*ornament,.49+.084*rendered),vec2(.061,.193),max(style,shop));
     frame.y+=.074*step(type,.62);
+    // Keep the virtual rooms registered to northtrim.py at every distance.
+    if(columbus && cell.y>=1.) frame=dims*vec2(.180,.187);
     vec2 reveal=edge-frame;
     vec2 aa=min(vec2(.48),fwidth(grid)*dims*.445+.002);
     vec2 inset=smoothstep(-aa,aa,reveal);
@@ -451,6 +513,11 @@ export function buildingMaterials() {
     float strip=step(.34,v)*lineMask(edge.y,.098);
     wall*=1.-strip*(.17+.18*ornament);
     wall*=1.-.28*lineMask(v-h+.51,.15);
+    if(columbus){
+      float drip=(1.-smoothstep(.012,.13,abs(reveal.x+.08)))*(1.-smoothstep(.0,.57,frame.y-f.y*dims.y));
+      wall*=1.-.162*drip*detail;
+      wall*=1.-.18*(1.-smoothstep(.01,.45,h-.5-v))*detail;
+    }
     if(rooftop){
       glass=0.;
       vec2 p=terrainPos.xz;

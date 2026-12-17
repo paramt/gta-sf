@@ -1,0 +1,113 @@
+#chinaTour,
+#photo :is(#startTour, #otherTour) {
+  position: absolute;
+  right: var(--edge);
+  top: var(--edge);
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  border-radius: 12px;
+  gap: 6px;
+  background: #101e2ef5;
+  border: 1px solid #ffebb645;
+  box-shadow: 0 4px 22px #05112166;
+}
+#photo :is(#startTour, #otherTour) {
+  padding: 13px 18px;
+}
+#photo #otherTour {
+  top: calc(var(--edge) + 54px);
+}
+#photo :is(#startTour, #otherTour):hover {
+  background: #2e4259;
+}
+#chinaTour div {
+  display: grid;
+  gap: 3px;
+  min-width: 125px;
+  text-align: center;
+  text-shadow: none;
+}
+#chinaTour b {
+  font:
+    600 16px/1.25 'PingFang TC',
+    serif;
+  letter-spacing: 3px;
+  color: #ffdb8d;
+}
+#chinaTour b[lang='en'] {
+  font:
+    700 16px/1.25 Barlow,
+    sans-serif;
+  letter-spacing: 0.2px;
+}
+#chinaTour strong {
+  font:
+    700 10px/1.2 Barlow,
+    sans-serif;
+  letter-spacing: 1.4px;
+  color: #fff6dd;
+  white-space: pre;
+}
+#photo #chinaTour button {
+  padding: 0 13px;
+  height: 45px;
+  margin: 0;
+}
+#photo #chinaTour .tourArrow {
+  font:
+    400 29px/1.12 Georgia,
+    serif;
+}
+#photo #chinaTour .onFoot {
+  background: #ffd483;
+  color: #142136;
+}
+#photo #chinaTour .onFoot:hover {
+  background: #ffebb9;
+}
+@media (max-width: 380px) {
+  #photo #chinaTour button {
+    padding: 0 8px;
+  }
+  #chinaTour div {
+    min-width: 108px;
+  }
+  #chinaTour b[lang='en'] {
+    font-size: 14px;
+  }
+  #chinaTour b[lang='en'] + strong {
+    letter-spacing: 0.8px;
+  }
+  #photo #chinaTour:has(b[lang='en']) .onFoot {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
+@media (max-width: 350px) {
+  #photo #chinaTour:has(b[lang='en']) {
+    left: 8px;
+    right: 8px;
+    justify-content: space-between;
+    gap: 2px;
+  }
+}
+
+@media (min-width: 731px) {
+  #photo:has(#chinaTour:not([hidden])) > div:has([data-photo='Enter']) {
+    white-space: nowrap;
+  }
+  #photo:has(#chinaTour:not([hidden])) > div:first-child {
+    max-width: 415px;
+  }
+}
+@media (max-width: 1400px) {
+  #photo:has(#chinaTour:not([hidden])) > section {
+    display: none;
+  }
+}
+@media (max-width: 915px) {
+  #photo:has(#chinaTour:not([hidden])) > div:first-child span {
+    font-size: 26px;
+  }
+}

@@ -606,6 +606,29 @@ h2 {
 #bindings kbd {
   margin: 0 0 0 4px;
 }
+#streetCredits {
+  font-size: 14px;
+  line-height: 1.38;
+  color: #c8d4e3;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+#streetCredits summary {
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 16px;
+}
+#streetCredits a {
+  color: var(--cream);
+}
+#streetCredits b {
+  display: block;
+  margin-top: 15px;
+  color: var(--gold);
+}
+#streetCredits p {
+  margin: 6px 0;
+}
 @media (max-width: 1260px) {
   #tips [data-key="T"] ~ [data-key="Esc"] {
     display: none;

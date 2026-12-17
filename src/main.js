@@ -4,7 +4,7 @@ import { preloadTextures } from './textures.js'
 import { reflections } from './radiance.js'
 import { preload, environment, cityscape, assets } from './visuals.js'
 import { initRoutes } from './routes.js'
-import { clamp, loadCity } from './city.js'
+import { clamp, loadCity, spots } from './city.js'
 import { loadAddresses } from './addresses.js'
 import { loadDriveways } from './homes.js'
 import { loadGardens } from './gardens.js'
@@ -20,7 +20,9 @@ import { ui, $ } from './ui.js'
 async function main() {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(54, innerWidth / innerHeight, 0.22, 35000)
-  // Layer 3 carries fine details omitted from the low-res reflection probe.
+  // Layer 2 is the ground omitted from street reflections. Layer 3 carries
+  // fine detail omitted from both the street mirror and the cube probe.
+  camera.layers.enable(2)
   camera.layers.enable(3)
   const renderer = new T.WebGLRenderer({
     canvas: $('game'),
@@ -50,10 +52,16 @@ async function main() {
     city = cityscape(scene)
   const reflect = reflections(renderer, scene)
   const render = optics(renderer)
+  const arrivals = new Map([
+    ['north-beach', 'North Beach'],
+    ['chinatown', 'Chinatown'],
+  ])
+  const arrival = arrivals.get(import.meta.env.MODE) || arrivals.get(location.hash.slice(1))
   const audio = new AudioBus(),
-    g = new Game(scene, city, audio)
+    g = new Game(scene, city, audio, arrival)
   const dash = createCockpit(assets, scene)
   const photos = photoMode(g, camera, renderer.domElement)
+  if (arrival) g.toSpot(spots.find((s) => s.name === arrival))
   const keys = {
     up: false,
     down: false,
@@ -222,6 +230,9 @@ async function main() {
     audio.update(g, keys)
     $('hud').hidden = !!g.photo || !!g.pause
     if (g.photo) {
+      // Resume and P can land before the next menu refresh. Photo mode
+      // skips drawHud, so dismiss any leftover pause layer here too.
+      $('overlay').hidden = true
       photos.draw(dt, keys)
       const loc = camera.position
       // Export a separate, supersampled frame without changing CSS size.
@@ -235,7 +246,7 @@ async function main() {
         oversized = true
       }
       g.lens.distance = loc.distanceTo(g.p.obj.position)
-      g.actors.draw(g, dt, g.t)
+      g.actors.draw(g, dt, g.t, loc)
       g.city.cull(loc, camera.rotation.y, g.t, g.profile.night, dt)
       env(loc, g.t, g.profile.night, camera, dt)
       reflect(g, dt, loc)
