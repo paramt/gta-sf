@@ -1,6 +1,7 @@
 // Single 4 m overview, with a 2 by 2 kilometer working set from the 1 m
 // air photos. The map shares the image cache with the world renderer.
 import * as T from 'three'
+import { loadAsset } from './loadAsset.js'
 import coverage from '../tools/geo/aerial-stats.json' with { type: 'json' }
 
 const available = new Set(coverage.tiles)
@@ -10,15 +11,17 @@ export const distantSurvey = { value: null },
   nearSurvey = { value: null }
 export const photoOrigin = { value: new T.Vector2(1e6, 1e6) }
 
-async function image(name, ext = 'webp') {
-  const embedded = document.getElementById('roof-' + name)
-  const src = embedded
-    ? 'data:image/' + (ext === 'jpg' ? 'jpeg' : 'webp') + ';base64,' + embedded.textContent
-    : import.meta.env.BASE_URL + 'roofs/' + name + '.' + ext
+async function decodeImage(src) {
   const img = new Image()
   img.src = src
   await img.decode()
   return img
+}
+function image(name, ext = 'webp') {
+  const embedded = document.getElementById('roof-' + name)
+  return embedded
+    ? decodeImage('data:image/' + (ext === 'jpg' ? 'jpeg' : 'webp') + ';base64,' + embedded.textContent)
+    : loadAsset('roofs/' + name + '.' + ext, decodeImage)
 }
 export function loadRoof(col, row) {
   const name = col + '-' + row

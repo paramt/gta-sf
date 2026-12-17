@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { loadAsset } from './loadAsset.js'
 
 // Shared between the served and the single-file build. Albedo is decoded to
 // linear RGB by WebGL. Measured normals and scalar roughness remain in data space.
@@ -27,10 +28,9 @@ export async function preloadTextures() {
   await Promise.all(
     scans.map(async (name) => {
       const embedded = document.getElementById('scan-' + name)
-      const src = embedded
-        ? 'data:image/jpeg;base64,' + embedded.textContent
-        : import.meta.env.BASE_URL + 'textures/' + name + '.jpg'
-      const map = await loader.loadAsync(src)
+      const map = embedded
+        ? await loader.loadAsync('data:image/jpeg;base64,' + embedded.textContent)
+        : await loadAsset('textures/' + name + '.jpg', (url) => loader.loadAsync(url))
       embedded?.remove()
       map.name = name
       if (!/-[nr]$/.test(name)) map.colorSpace = T.SRGBColorSpace

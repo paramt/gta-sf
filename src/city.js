@@ -1,3 +1,5 @@
+import { loadAsset } from './loadAsset.js'
+
 // Local East-South projection centered on San Francisco. Distances and elevations are meters.
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const mix = (a, b, f) => a + (b - a) * f
@@ -29,6 +31,9 @@ export const northStart = [2808.6, -3759.84, 0.85, 'Columbus Ave']
 export function seedRandom(seed) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 }
+function unpack(data) {
+  return new Response(data.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
 export async function mapFile(key) {
   const embedded = typeof document !== 'undefined' && document.getElementById('tile-' + key)
   let data
@@ -39,13 +44,17 @@ export async function mapFile(key) {
     for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)
     data = new Blob([bytes]).stream()
   } else if (typeof window !== 'undefined') {
-    data = (await fetch(import.meta.env.BASE_URL + 'city/' + key + '.bin')).body
+    return loadAsset('city/' + key + '.bin', async (url) => {
+      const response = await fetch(url)
+      if (!response.ok) throw Object.assign(new Error(url + ' returned ' + response.status), { response })
+      return unpack(response.body)
+    })
   } else {
     const moduleName = 'node:fs/promises'
     const file = await import(/* @vite-ignore */ moduleName)
     data = new Blob([await file.readFile('public/city/' + key + '.bin')]).stream()
   }
-  return new Response(data.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  return unpack(data)
 }
 export const roads = [],
   nodes = [],
