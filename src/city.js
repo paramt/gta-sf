@@ -39,7 +39,7 @@ export async function mapFile(key) {
     for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)
     data = new Blob([bytes]).stream()
   } else if (typeof window !== 'undefined') {
-    data = (await fetch('/city/' + key + '.bin')).body
+    data = (await fetch(import.meta.env.BASE_URL + 'city/' + key + '.bin')).body
   } else {
     const moduleName = 'node:fs/promises'
     const file = await import(/* @vite-ignore */ moduleName)

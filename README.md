@@ -1,5 +1,7 @@
 # Bayline · San Francisco
 
+[Play Bayline](https://param.me/gta-sf/) in your browser. You can also start in [Chinatown](https://param.me/gta-sf/#chinatown) or [North Beach](https://param.me/gta-sf/#north-beach).
+
 Open **Bayline-Streets.html** in a desktop browser with WebGL 2 and hardware acceleration. This offline edition includes the street surveys, house editor and game sound effects. It omits the radio broadcast. To build it from source, run `npm ci` and `npm run streets`. For development, run `npm run dev` and open the Vite URL.
 
 Choose **Esc → Graphics** to change the rendering preset. **Max FPS** is the default. It draws the street scene with up to 1280 × 720 pixels at the window's aspect ratio, smooths edges during the final pass and refreshes shadows and reflections less often. **Balanced** increases resolution and adds multisample antialiasing. **Quality** restores the original 2.6-megapixel limit and full-rate shadows and wet pavement reflections. Photo mode and interiors use Quality automatically. Your display and browser determine the maximum visible frame rate.

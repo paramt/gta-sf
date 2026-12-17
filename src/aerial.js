@@ -14,7 +14,7 @@ async function image(name, ext = 'webp') {
   const embedded = document.getElementById('roof-' + name)
   const src = embedded
     ? 'data:image/' + (ext === 'jpg' ? 'jpeg' : 'webp') + ';base64,' + embedded.textContent
-    : '/roofs/' + name + '.' + ext
+    : import.meta.env.BASE_URL + 'roofs/' + name + '.' + ext
   const img = new Image()
   img.src = src
   await img.decode()

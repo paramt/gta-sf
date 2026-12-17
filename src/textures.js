@@ -27,7 +27,9 @@ export async function preloadTextures() {
   await Promise.all(
     scans.map(async (name) => {
       const embedded = document.getElementById('scan-' + name)
-      const src = embedded ? 'data:image/jpeg;base64,' + embedded.textContent : '/textures/' + name + '.jpg'
+      const src = embedded
+        ? 'data:image/jpeg;base64,' + embedded.textContent
+        : import.meta.env.BASE_URL + 'textures/' + name + '.jpg'
       const map = await loader.loadAsync(src)
       embedded?.remove()
       map.name = name

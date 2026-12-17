@@ -47,7 +47,7 @@ export async function preload(progress) {
           compressed.pipeThrough(new DecompressionStream('gzip')),
         ).arrayBuffer()
         file = await loader.parseAsync(buffer, '')
-      } else file = await loader.loadAsync('/models/' + key + '.glb')
+      } else file = await loader.loadAsync(import.meta.env.BASE_URL + 'models/' + key + '.glb')
       assets[key] = file.scene
       file.scene.traverse((o) => {
         if (!o.isMesh) return
